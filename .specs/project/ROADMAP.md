@@ -1,0 +1,162 @@
+# Roadmap
+
+**Current milestone:** Playable Persistent Multiplayer MVP
+**Status:** Planning
+
+---
+
+## Milestone 1: Project foundation
+
+**Goal:** Establish the app skeleton, local environment, and persistence layer
+needed for feature work.
+
+**Target:** The client, server, database, and test runner can start locally
+from documented commands.
+
+### Features
+
+**TypeScript workspace** - PLANNED
+
+- Set up a React + Vite client.
+- Set up Nakama as the authoritative game server.
+- Add shared TypeScript types for game state, moves, players, and Nakama match
+  messages.
+
+**Local infrastructure** - PLANNED
+
+- Add Docker Compose for Nakama, PostgreSQL, and the client.
+- Configure environment variables for local development.
+- Document setup and run commands.
+
+**Database schema and migrations** - PLANNED
+
+- Model players, games, game players, moves, and persisted game snapshots.
+- Use Nakama's PostgreSQL-backed persistence model for durable game data.
+- Keep the schema compatible with match history and future spectator support.
+
+**Test foundation** - PLANNED
+
+- Configure the server-side test runner.
+- Add a first rules-engine test to validate the test path.
+
+---
+
+## Milestone 2: Core game engine
+
+**Goal:** Implement Dots and Boxes rules as deterministic server-side logic.
+
+**Target:** Automated tests cover legal moves, scoring, turn order, bonus
+turns, and game completion.
+
+### Features
+
+**Rules engine** - PLANNED
+
+- Validate horizontal and vertical edges between adjacent dots.
+- Reject duplicate, out-of-bounds, and out-of-turn moves.
+- Detect completed boxes and assign them to the active player.
+- Award a bonus turn when a player completes at least one box.
+- Resolve the winner or draw when all possible lines are drawn.
+
+**Rules tests** - PLANNED
+
+- Cover valid and invalid edge placement.
+- Cover normal turn rotation and bonus turns.
+- Cover final scoring and draw/winner resolution.
+
+---
+
+## Milestone 3: Lobby and real-time gameplay
+
+**Goal:** Let two browser players create or join a game and play together in
+near real time.
+
+**Target:** Two browser windows can join the same game, submit moves, and see
+the same state after every accepted move.
+
+### Features
+
+**Lobby API** - PLANNED
+
+- Authenticate browser players with Nakama sessions.
+- Create a new game with a default 5x5 dot grid.
+- List or discover joinable games through Nakama-backed lobby behavior.
+- Join a game as a player and fetch the latest game snapshot.
+
+**Nakama realtime flow** - PLANNED
+
+- Join a Nakama authoritative match for a game.
+- Submit move intents as match data messages.
+- Broadcast updated game state after accepted moves.
+- Broadcast player connection changes and final game results.
+
+**Browser game UI** - PLANNED
+
+- Render the lobby, player name entry, and join/create actions.
+- Render the dot grid, drawn lines, claimed boxes, scores, current turn, and
+  final result.
+- Disable or reject moves when it is not the local player's turn.
+
+---
+
+## Milestone 4: Persistence and recovery
+
+**Goal:** Preserve active and completed game state across process restarts.
+
+**Target:** An in-progress game can resume after a server restart, and completed
+games remain available as match history.
+
+### Features
+
+**Atomic move persistence** - PLANNED
+
+- Persist each accepted move.
+- Persist the updated game snapshot in the same transaction.
+- Record completed match outcome, final score, move count, and duration.
+
+**Reconnect flow** - PLANNED
+
+- Store the Nakama session and game context in the browser.
+- Restore the player's seat after refresh or reconnect.
+- Mark disconnected players without deleting active games.
+
+---
+
+## Milestone 5: Documentation and delivery
+
+**Goal:** Make the solution understandable, runnable, and reviewable.
+
+**Target:** The README explains how to run the app and why the architecture
+works for the challenge.
+
+### Features
+
+**Architecture write-up** - PLANNED
+
+- Explain how game state flows between the client, Nakama, and PostgreSQL.
+- Document the database schema and persistence trade-offs.
+- Document the Nakama match message contract.
+- Explain disconnect and reconnect behavior.
+
+**Production considerations** - PLANNED
+
+- Describe how the system would scale to 10,000 concurrent players.
+- Explain where a CDN fits for static client assets.
+- Describe how spectator mode could use move history plus live room updates.
+- Add a "What I'd Do Differently With More Time" section.
+
+**Final verification** - PLANNED
+
+- Run automated rules and server tests.
+- Verify two-window real-time gameplay manually.
+- Verify active game recovery after server restart.
+
+---
+
+## Future considerations
+
+- Spectator mode for live games.
+- Replay UI backed by the persisted move log.
+- Reconnect timeout and forfeit policy.
+- Nakama cluster deployment notes for scaling beyond a single local instance.
+- Read replicas or event streaming for analytics and match history queries.
