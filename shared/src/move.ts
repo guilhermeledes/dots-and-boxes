@@ -38,6 +38,7 @@ export type MoveRejectedCode =
   | "game_not_active"
   | "player_not_seated"
   | "not_player_turn"
+  | "invalid_game_state"
   | "edge_out_of_bounds"
   | "edge_already_drawn"
   | "stale_snapshot"

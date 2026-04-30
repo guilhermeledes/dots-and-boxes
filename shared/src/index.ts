@@ -22,6 +22,21 @@ export type {
   ScoreByPlayerId
 } from "./player";
 export type { GameSnapshot, SnapshotReason } from "./snapshot";
+export {
+  applyMove,
+  canonicalBoxKey,
+  canonicalEdgeKey,
+  createInitialSnapshot,
+  isEdgeInBounds,
+  totalLegalEdgeCount
+} from "./rules";
+export type {
+  ApplyMoveOptions,
+  ApplyMoveResult,
+  CreateInitialSnapshotOptions,
+  MoveAcceptedResult,
+  MoveRejectedResult
+} from "./rules";
 export type {
   ClientToServerMessage,
   GameCompletedMessage,
