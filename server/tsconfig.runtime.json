@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "ES5",
+    "module": "None",
+    "moduleResolution": "Node10",
+    "lib": ["ES5"],
+    "types": [],
+    "resolveJsonModule": false,
+    "outFile": "dist/index.js",
+    "outDir": "dist",
+    "rootDir": "src",
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true
+  },
+  "include": ["src/**/*.ts", "src/nakama-runtime.d.ts"],
+  "exclude": ["src/**/*.test.ts", "src/shared-contracts.ts"]
+}
