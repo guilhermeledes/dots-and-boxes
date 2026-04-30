@@ -8,6 +8,9 @@ handle player sessions, real-time match communication, authoritative match
 logic, and PostgreSQL-backed persistence. The browser client will use React +
 Vite and the Nakama JavaScript client SDK.
 
+The project technical design is tracked in
+`.specs/project/TECHNICAL_DESIGN.md`.
+
 ## Overview
 
 Design and build a real-time multiplayer **Dots and Boxes** game that two or more players can join and play simultaneously in a web browser.
