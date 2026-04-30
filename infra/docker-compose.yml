@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16.10-alpine}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nakama}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdb}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-nakama}"
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  nakama:
+    image: ${NAKAMA_IMAGE:-registry.heroiclabs.com/heroiclabs/nakama:3.38.0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -ecx
+      - >
+        /nakama/nakama migrate up --database.address ${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-localdb}@postgres:5432/${POSTGRES_DB:-nakama}
+        &&
+        exec /nakama/nakama
+        --name dots-and-boxes
+        --database.address ${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-localdb}@postgres:5432/${POSTGRES_DB:-nakama}
+        --logger.level DEBUG
+        --session.token_expiry_sec 7200
+        --runtime.path /nakama/data/modules
+    ports:
+      - "7350:7350"
+      - "7351:7351"
+    volumes:
+      - ../server/dist:/nakama/data/modules:ro
+    healthcheck:
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  client:
+    image: ${CLIENT_IMAGE:-node:25.2.1-alpine}
+    working_dir: /workspace
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm --filter client dev"
+    depends_on:
+      - nakama
+    ports:
+      - "5173:5173"
+    volumes:
+      - ..:/workspace
+      - client-node-modules:/workspace/node_modules
+
+volumes:
+  postgres-data:
+  client-node-modules:
