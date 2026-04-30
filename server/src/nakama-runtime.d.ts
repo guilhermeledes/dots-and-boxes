@@ -205,10 +205,27 @@ declare namespace nkruntime {
 
   type SqlQueryResult = Array<{ [column: string]: unknown }>;
 
+  type Match = {
+    matchId: string;
+    authoritative: boolean;
+    label: string;
+    size: number;
+    tickRate: number;
+    handlerName: string;
+  };
+
   interface Nakama {
     sqlExec(sqlQuery: string, args?: unknown[]): SqlExecResult;
     sqlQuery(sqlQuery: string, args?: unknown[]): SqlQueryResult;
     matchCreate(module: string, params?: JsonMap): string;
+    matchList(
+      limit?: number,
+      authoritative?: boolean,
+      label?: string,
+      minSize?: number,
+      maxSize?: number,
+      query?: string
+    ): Match[];
   }
 
   interface InitModule {

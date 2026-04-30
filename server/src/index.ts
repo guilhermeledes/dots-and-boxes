@@ -1,19 +1,12 @@
-const DEFAULT_DOT_ROWS = 5;
-const DEFAULT_DOT_COLUMNS = 5;
-
-let InitModule: InitModule = (_ctx, logger, _nk, _initializer) => {
-  const bootstrapSnapshot = {
-    grid: {
-      dotRows: DEFAULT_DOT_ROWS,
-      dotColumns: DEFAULT_DOT_COLUMNS
-    },
-    status: "waiting",
-    moveCount: 0,
-    version: 0
-  };
+var InitModule: InitModule = function (_ctx, logger, _nk, initializer) {
+  initializer.registerRpc(RPC_CREATE_GAME, rpcCreateGame);
+  initializer.registerRpc(RPC_LIST_GAMES, rpcListGames);
+  initializer.registerRpc(RPC_JOIN_GAME, rpcJoinGame);
+  initializer.registerRpc(RPC_REJOIN_GAME, rpcRejoinGame);
+  initializer.registerMatch(MATCH_MODULE_NAME, persistentMatchHandler);
 
   logger.info("dots-and-boxes runtime initialized", {
-    grid: bootstrapSnapshot.grid,
-    status: bootstrapSnapshot.status
+    matchModule: MATCH_MODULE_NAME,
+    rpcs: [RPC_CREATE_GAME, RPC_LIST_GAMES, RPC_JOIN_GAME, RPC_REJOIN_GAME]
   });
 };
