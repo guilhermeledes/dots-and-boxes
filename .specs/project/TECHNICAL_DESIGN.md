@@ -14,8 +14,10 @@ documentation over visual polish.
 
 The planned stack is React + Vite for the browser client, Nakama for the
 authoritative game server and real-time match runtime, TypeScript for shared
-logic and contracts, PostgreSQL for durable persistence, and Docker Compose for
-local development.
+logic and contracts, PostgreSQL for durable persistence through explicit SQL
+migrations, and Docker Compose for local development. The repository is planned
+as a `pnpm` workspace monorepo with root domain folders: `client/`, `server/`,
+`shared/`, `db/`, and `infra/`.
 
 ## Problem Statement and Motivation
 
@@ -190,8 +192,10 @@ grid, valid box coordinates are 0-3 for rows and 0-3 for columns.
 
 ## Data Model
 
-The implementation may use Nakama storage APIs or custom SQL/migrations, but it
-must preserve the following logical records.
+The implementation uses explicit SQL migrations for PostgreSQL-backed game
+records. Nakama remains responsible for realtime sessions and authoritative
+match runtime behavior, while durable game data preserves the following logical
+records.
 
 ### `players`
 
@@ -483,18 +487,20 @@ append-only moves.
 
 ## Implementation Plan
 
-1. Establish the TypeScript workspace, React/Vite client, Nakama runtime module
-   structure, shared game-state types, and local Docker Compose services.
-2. Define persistence schema or Nakama storage records for players, games,
-   game players, moves, snapshots, and outcomes.
-3. Implement the deterministic rules engine with unit tests.
-4. Implement Nakama lobby/create/join behavior and authoritative match runtime.
-5. Implement atomic accepted-move persistence and restart recovery.
-6. Implement the browser lobby and board UI using server snapshots.
-7. Implement reconnect behavior using stored session and game context.
-8. Complete README architecture, schema, scaling, CDN, disconnect, and future
+1. Establish the `pnpm` workspace monorepo with `client/`, `server/`,
+   `shared/`, `db/`, and `infra/`.
+2. Add the React/Vite client, Nakama runtime module structure, shared
+   game-state types, and local Docker Compose services.
+3. Define SQL migrations for players, games, game players, moves, snapshots,
+   and outcomes.
+4. Implement the deterministic rules engine with unit tests.
+5. Implement Nakama lobby/create/join behavior and authoritative match runtime.
+6. Implement atomic accepted-move persistence and restart recovery.
+7. Implement the browser lobby and board UI using server snapshots.
+8. Implement reconnect behavior using stored session and game context.
+9. Complete README architecture, schema, scaling, CDN, disconnect, and future
    improvement sections.
-9. Run automated tests and manual two-window gameplay/recovery verification.
+10. Run automated tests and manual two-window gameplay/recovery verification.
 
 ## Rollback Plan
 
@@ -525,10 +531,6 @@ source-control based:
 
 ## Open Questions
 
-- Will persistence use Nakama storage APIs exclusively, custom SQL migrations,
-  or a hybrid approach?
-- What exact local ports and commands will be used once the workspace is
-  scaffolded?
+- What exact local commands will be used once the workspace is scaffolded?
 - Should v1 expose match history in the UI, or only persist it and document it?
 - What reconnect timeout or forfeit policy should be introduced after v1?
-

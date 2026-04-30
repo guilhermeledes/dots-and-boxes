@@ -13,14 +13,19 @@ needed for feature work.
 **Target:** The client, server, database, and test runner can start locally
 from documented commands.
 
+**Feature plan:** `.specs/features/project-foundation/spec.md` and
+`.specs/features/project-foundation/tasks.md`.
+
 ### Features
 
 **TypeScript workspace** - PLANNED
 
-- Set up a React + Vite client.
-- Set up Nakama as the authoritative game server.
-- Add shared TypeScript types for game state, moves, players, and Nakama match
-  messages.
+- Set up a `pnpm` workspace monorepo using root domain folders: `client/`,
+  `server/`, `shared/`, `db/`, and `infra/`.
+- Set up a React + Vite client in `client/`.
+- Set up Nakama TypeScript runtime scaffolding in `server/`.
+- Add shared TypeScript types in `shared/` for game state, moves, players, and
+  Nakama match messages.
 
 **Local infrastructure** - PLANNED
 
@@ -31,7 +36,7 @@ from documented commands.
 **Database schema and migrations** - PLANNED
 
 - Model players, games, game players, moves, and persisted game snapshots.
-- Use Nakama's PostgreSQL-backed persistence model for durable game data.
+- Use explicit SQL migrations for PostgreSQL-backed durable game data.
 - Keep the schema compatible with match history and future spectator support.
 
 **Test foundation** - PLANNED

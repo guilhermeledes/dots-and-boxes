@@ -31,7 +31,8 @@ and durable storage.
 - Client framework: React + Vite
 - Game server: Nakama with authoritative server-side match logic
 - Language: TypeScript
-- Database: PostgreSQL
+- Monorepo: pnpm workspaces with root domain folders
+- Database: PostgreSQL with explicit SQL migrations
 - Local environment: Docker Compose
 
 **Key dependencies:**
@@ -40,8 +41,8 @@ and durable storage.
   game lifecycle handling.
 - Nakama JavaScript client SDK for browser authentication, match joins, and
   real-time match data.
-- Nakama's PostgreSQL-backed storage for active game state, player sessions,
-  move history, and completed match outcomes.
+- PostgreSQL schema managed by explicit SQL migrations for active game state,
+  player sessions, move history, and completed match outcomes.
 - Vitest for automated server-side game logic tests.
 - React state and effects for the lobby, game board, and reconnect flow.
 

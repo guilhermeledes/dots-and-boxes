@@ -5,8 +5,10 @@
 This repository will implement the challenge with **Nakama** as the
 authoritative game server instead of a custom Socket.IO server. Nakama will
 handle player sessions, real-time match communication, authoritative match
-logic, and PostgreSQL-backed persistence. The browser client will use React +
-Vite and the Nakama JavaScript client SDK.
+logic, and PostgreSQL-backed durable persistence through explicit SQL
+migrations. The browser client will use React + Vite and the Nakama JavaScript
+client SDK. The implementation is planned as a `pnpm` workspace monorepo using
+root domain folders for `client/`, `server/`, `shared/`, `db/`, and `infra/`.
 
 The project technical design is tracked in
 `.specs/project/TECHNICAL_DESIGN.md`.
