@@ -38,13 +38,38 @@ export type {
   MoveRejectedResult
 } from "./rules";
 export type {
+  CreateGameRequest,
+  CreateGameResponse,
+  CreateGameSuccessResponse,
+  JoinGameRequest,
+  JoinGameResponse,
+  JoinGameSuccessResponse,
+  ListGamesRequest,
+  ListGamesResponse,
+  LobbyErrorCode,
+  LobbyErrorResponse,
+  LobbyGameStatus,
+  LobbyGameSummary,
+  NakamaMatchId,
+  RejoinGameRequest,
+  RejoinGameResponse,
+  RejoinGameSuccessResponse
+} from "./lobby";
+export type {
+  ClientMessageByOpcode,
+  ClientRealtimeOpcode,
   ClientToServerMessage,
   GameCompletedMessage,
   GameSnapshotMessage,
   JoinGameMessage,
   MoveRejectedMessage,
   PlayerPresenceMessage,
+  RealtimeMessageByOpcode,
+  RealtimeOpcode,
   RealtimeMessage,
+  ServerMessageByOpcode,
+  ServerRealtimeOpcode,
   ServerToClientMessage,
   SubmitMoveMessage
 } from "./realtime";
+export { REALTIME_OPCODES } from "./realtime";
