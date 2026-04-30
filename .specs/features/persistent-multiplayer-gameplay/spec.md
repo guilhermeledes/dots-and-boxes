@@ -14,14 +14,14 @@ for documentation and review without adding a v1 history UI.
 
 ## Goals
 
-- [ ] Let browser players authenticate through Nakama challenge sessions and
+- [x] Let browser players authenticate through Nakama challenge sessions and
       map to durable player records.
-- [ ] Let players create, list, and join two-player games backed by PostgreSQL.
-- [ ] Run authoritative Nakama matches that use the shared rules engine.
-- [ ] Persist accepted moves and snapshots before broadcasting state.
-- [ ] Store completed match outcomes with winner or draw details.
-- [ ] Render a functional lobby and board in the browser.
-- [ ] Restore a player's seat and latest snapshot after refresh, reconnect, or
+- [x] Let players create, list, and join two-player games backed by PostgreSQL.
+- [x] Run authoritative Nakama matches that use runtime-compatible rules logic.
+- [x] Persist accepted moves and snapshots before broadcasting state.
+- [x] Store completed match outcomes with winner or draw details.
+- [x] Render a functional lobby and board in the browser.
+- [x] Restore a player's seat and latest snapshot after refresh, reconnect, or
       Nakama restart.
 
 ## Out of Scope
@@ -224,16 +224,16 @@ same active game with the latest persisted snapshot.
 
 | Requirement ID | Story | Requirement | Phase | Status |
 | --- | --- | --- | --- | --- |
-| PMG-01 | Challenge Player Session | Authenticate browser players through Nakama sessions and map them to `players`. | Tasks | Pending |
-| PMG-02 | Durable Lobby Flow | Create, list, and join two-player games using durable PostgreSQL `game_id`. | Tasks | Pending |
-| PMG-03 | Durable Lobby Flow | Start or rejoin an authoritative Nakama match for a durable game. | Tasks | Pending |
-| PMG-04 | Authoritative Realtime Moves | Submit move intents as realtime messages; clients never decide authoritative state. | Tasks | Pending |
-| PMG-05 | Persisted Move Commit | Persist each accepted move and updated snapshot in one logical database transaction before broadcast. | Tasks | Pending |
-| PMG-06 | Persisted Move Commit | Insert completed match outcomes with winner or draw, final scores, move count, and duration. | Tasks | Pending |
-| PMG-07 | Authoritative Realtime Moves | Broadcast snapshots, move rejections, player presence, and completion messages. | Tasks | Pending |
-| PMG-08 | Browser Board Experience | Render lobby, board, lines, boxes, scores, turn state, rejection feedback, and final result. | Tasks | Pending |
-| PMG-09 | Reconnect and Restart Recovery | Store browser session/game context and restore the player seat after refresh or reconnect. | Tasks | Pending |
-| PMG-10 | Reconnect and Restart Recovery | Mark disconnected players without timeout or forfeit behavior in v1. | Tasks | Pending |
+| PMG-01 | Challenge Player Session | Authenticate browser players through Nakama sessions and map them to `players`. | Tasks | Implemented |
+| PMG-02 | Durable Lobby Flow | Create, list, and join two-player games using durable PostgreSQL `game_id`. | Tasks | Implemented |
+| PMG-03 | Durable Lobby Flow | Start or rejoin an authoritative Nakama match for a durable game. | Tasks | Implemented |
+| PMG-04 | Authoritative Realtime Moves | Submit move intents as realtime messages; clients never decide authoritative state. | Tasks | Implemented |
+| PMG-05 | Persisted Move Commit | Persist each accepted move and updated snapshot in one logical database transaction before broadcast. | Tasks | Implemented |
+| PMG-06 | Persisted Move Commit | Insert completed match outcomes with winner or draw, final scores, move count, and duration. | Tasks | Implemented |
+| PMG-07 | Authoritative Realtime Moves | Broadcast snapshots, move rejections, player presence, and completion messages. | Tasks | Implemented |
+| PMG-08 | Browser Board Experience | Render lobby, board, lines, boxes, scores, turn state, rejection feedback, and final result. | Tasks | Implemented |
+| PMG-09 | Reconnect and Restart Recovery | Store browser session/game context and restore the player seat after refresh or reconnect. | Tasks | Implemented |
+| PMG-10 | Reconnect and Restart Recovery | Mark disconnected players without timeout or forfeit behavior in v1. | Tasks | Implemented |
 
 **Coverage:** 10 total, 10 mapped to tasks, 0 unmapped.
 
@@ -262,5 +262,5 @@ same active game with the latest persisted snapshot.
       snapshot.
 - [ ] Completed match outcomes are stored in PostgreSQL and documented, without
       adding a v1 match history UI.
-- [ ] `pnpm build`, `pnpm test`, `pnpm lint`, and
+- [x] `pnpm build`, `pnpm test`, `pnpm lint`, and
       `docker compose -f infra/docker-compose.yml config` pass.

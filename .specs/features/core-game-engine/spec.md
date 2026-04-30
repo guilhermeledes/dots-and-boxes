@@ -12,15 +12,15 @@ box claiming, scoring, turn progression, bonus turns, and final resolution.
 
 ## Goals
 
-- [ ] Create initial game snapshots for configurable dot grids, defaulting to
+- [x] Create initial game snapshots for configurable dot grids, defaulting to
       `5x5` dots.
-- [ ] Apply move intents through pure deterministic functions.
-- [ ] Validate edge bounds, duplicate edges, player seating, game status, and
+- [x] Apply move intents through pure deterministic functions.
+- [x] Validate edge bounds, duplicate edges, player seating, game status, and
       turn ownership.
-- [ ] Claim completed boxes, update scores, award bonus turns, and rotate turns
+- [x] Claim completed boxes, update scores, award bonus turns, and rotate turns
       correctly.
-- [ ] Resolve completed games with winner or draw state.
-- [ ] Cover rules behavior with focused unit tests.
+- [x] Resolve completed games with winner or draw state.
+- [x] Cover rules behavior with focused unit tests.
 
 ## Out of Scope
 
@@ -204,14 +204,14 @@ move, and assert the original value is unchanged.
 
 | Requirement ID | Story | Requirement | Phase | Status |
 | --- | --- | --- | --- | --- |
-| CGE-01 | Initial Authoritative Snapshot | Create initial snapshots for configurable dot grids, defaulting to `5x5`. | Tasks | Pending |
-| CGE-02 | Move Validation | Validate horizontal and vertical edge bounds using canonical identity. | Tasks | Pending |
-| CGE-03 | Move Validation | Reject duplicate, out-of-turn, inactive-game, and unseated-player moves. | Tasks | Pending |
-| CGE-04 | Box Claiming and Scoring | Claim completed boxes and increment only the active player's score. | Tasks | Pending |
-| CGE-05 | Turn Progression and Bonus Turns | Grant a bonus turn when a move completes at least one box. | Tasks | Pending |
-| CGE-06 | Turn Progression and Bonus Turns | Rotate turns normally when no box is completed. | Tasks | Pending |
-| CGE-07 | Game Completion | Complete the game when all legal edges are drawn and resolve winner or draw. | Tasks | Pending |
-| CGE-08 | Pure Rules API | Keep rule functions pure and independently unit-testable. | Tasks | Pending |
+| CGE-01 | Initial Authoritative Snapshot | Create initial snapshots for configurable dot grids, defaulting to `5x5`. | Tasks | Complete |
+| CGE-02 | Move Validation | Validate horizontal and vertical edge bounds using canonical identity. | Tasks | Complete |
+| CGE-03 | Move Validation | Reject duplicate, out-of-turn, inactive-game, and unseated-player moves. | Tasks | Complete |
+| CGE-04 | Box Claiming and Scoring | Claim completed boxes and increment only the active player's score. | Tasks | Complete |
+| CGE-05 | Turn Progression and Bonus Turns | Grant a bonus turn when a move completes at least one box. | Tasks | Complete |
+| CGE-06 | Turn Progression and Bonus Turns | Rotate turns normally when no box is completed. | Tasks | Complete |
+| CGE-07 | Game Completion | Complete the game when all legal edges are drawn and resolve winner or draw. | Tasks | Complete |
+| CGE-08 | Pure Rules API | Keep rule functions pure and independently unit-testable. | Tasks | Complete |
 
 **Coverage:** 8 total, 8 mapped to tasks, 0 unmapped.
 
@@ -219,9 +219,11 @@ move, and assert the original value is unchanged.
 
 ## Success Criteria
 
-- [ ] `pnpm --filter shared test` covers legal moves, invalid moves, duplicate
+- [x] `pnpm --filter shared test` covers legal moves, invalid moves, duplicate
       edges, turn rotation, bonus turns, multi-box completion, winner, draw,
       and immutable input snapshots.
-- [ ] `pnpm --filter shared build` succeeds.
-- [ ] Nakama runtime work can import the rules API without duplicating Dots and
-      Boxes logic.
+- [x] `pnpm --filter shared build` succeeds.
+- [x] Shared rules API is exported for server and client packages. The current
+      Nakama runtime mirrors rules in runtime-compatible global TypeScript
+      because the v1 runtime build emits a single ES5 module with
+      `module: "None"`.

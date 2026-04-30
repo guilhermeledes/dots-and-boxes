@@ -2,7 +2,7 @@
 
 **Spec**: `.specs/features/core-game-engine/spec.md`
 **Design source**: `.specs/project/TECHNICAL_DESIGN.md`
-**Status**: Draft
+**Status**: Complete
 
 ---
 
@@ -63,12 +63,12 @@ rule options.
 
 **Done when**:
 
-- [ ] `createInitialSnapshot`, `applyMove`, and canonical helper signatures are
+- [x] `createInitialSnapshot`, `applyMove`, and canonical helper signatures are
       defined.
-- [ ] Accepted and rejected result shapes include enough data for Nakama
+- [x] Accepted and rejected result shapes include enough data for Nakama
       runtime persistence and broadcasts.
-- [ ] Invalid grid dimensions are specified to throw `RangeError`.
-- [ ] `applyMove` is specified to validate `knownVersion` and return
+- [x] Invalid grid dimensions are specified to throw `RangeError`.
+- [x] `applyMove` is specified to validate `knownVersion` and return
       `stale_snapshot` on mismatch.
 
 **Tests**: none
@@ -94,12 +94,12 @@ legal edge count, and adjacent-box lookup.
 
 **Done when**:
 
-- [ ] Horizontal edge bounds use `row < dotRows` and
+- [x] Horizontal edge bounds use `row < dotRows` and
       `column < dotColumns - 1`.
-- [ ] Vertical edge bounds use `row < dotRows - 1` and
+- [x] Vertical edge bounds use `row < dotRows - 1` and
       `column < dotColumns`.
-- [ ] Duplicate detection uses canonical orientation/row/column keys.
-- [ ] Unit tests cover legal horizontal and vertical edges plus out-of-bounds
+- [x] Duplicate detection uses canonical orientation/row/column keys.
+- [x] Unit tests cover legal horizontal and vertical edges plus out-of-bounds
       rows and columns.
 
 **Tests**: unit
@@ -123,13 +123,13 @@ legal edge count, and adjacent-box lookup.
 
 **Done when**:
 
-- [ ] Default grid is `5x5` dots.
-- [ ] Custom grids with at least `2x2` dots are accepted.
-- [ ] Player seats initialize score entries without assuming exactly two
+- [x] Default grid is `5x5` dots.
+- [x] Custom grids with at least `2x2` dots are accepted.
+- [x] Player seats initialize score entries without assuming exactly two
       players.
-- [ ] Snapshot starts with empty drawn edges, empty claimed boxes, move count
+- [x] Snapshot starts with empty drawn edges, empty claimed boxes, move count
       `0`, version `0`, and deterministic injected timestamps in tests.
-- [ ] Invalid grids throw `RangeError`.
+- [x] Invalid grids throw `RangeError`.
 
 **Tests**: unit
 **Gate**: `pnpm --filter shared test` succeeds.
@@ -154,15 +154,15 @@ snapshot.
 
 **Done when**:
 
-- [ ] Inactive games reject with `game_not_active`.
-- [ ] Unseated players reject with `player_not_seated`.
-- [ ] Out-of-turn players reject with `not_player_turn`.
-- [ ] Stale known versions reject with `stale_snapshot`.
-- [ ] Out-of-bounds edges reject with `edge_out_of_bounds`.
-- [ ] Duplicate edges reject with `edge_already_drawn`.
-- [ ] Malformed active snapshots reject clearly, adding
+- [x] Inactive games reject with `game_not_active`.
+- [x] Unseated players reject with `player_not_seated`.
+- [x] Out-of-turn players reject with `not_player_turn`.
+- [x] Stale known versions reject with `stale_snapshot`.
+- [x] Out-of-bounds edges reject with `edge_out_of_bounds`.
+- [x] Duplicate edges reject with `edge_already_drawn`.
+- [x] Malformed active snapshots reject clearly, adding
       `invalid_game_state` only if necessary.
-- [ ] Unit tests assert rejection codes and unchanged input snapshots.
+- [x] Unit tests assert rejection codes and unchanged input snapshots.
 
 **Tests**: unit
 **Gate**: `pnpm --filter shared test` succeeds.
@@ -186,12 +186,12 @@ completed boxes, and score updates.
 
 **Done when**:
 
-- [ ] Accepted moves append exactly one canonical drawn edge.
-- [ ] One-box and two-box completions assign boxes to the active player.
-- [ ] Scores increase only for newly claimed boxes.
-- [ ] Move count and version increment once per accepted move.
-- [ ] Input snapshots remain unchanged.
-- [ ] Unit tests cover one-box and multi-box scoring.
+- [x] Accepted moves append exactly one canonical drawn edge.
+- [x] One-box and two-box completions assign boxes to the active player.
+- [x] Scores increase only for newly claimed boxes.
+- [x] Move count and version increment once per accepted move.
+- [x] Input snapshots remain unchanged.
+- [x] Unit tests cover one-box and multi-box scoring.
 
 **Tests**: unit
 **Gate**: `pnpm --filter shared test` succeeds.
@@ -215,11 +215,11 @@ resolution.
 
 **Done when**:
 
-- [ ] Non-scoring moves rotate to the next seat by `seatIndex`.
-- [ ] Scoring moves keep the same current turn player.
-- [ ] Completion is detected when all legal edges are drawn.
-- [ ] Winner and draw results are deterministic after final scoring.
-- [ ] Unit tests cover normal rotation, bonus turns, final winner, and draw.
+- [x] Non-scoring moves rotate to the next seat by `seatIndex`.
+- [x] Scoring moves keep the same current turn player.
+- [x] Completion is detected when all legal edges are drawn.
+- [x] Winner and draw results are deterministic after final scoring.
+- [x] Unit tests cover normal rotation, bonus turns, final winner, and draw.
 
 **Tests**: unit
 **Gate**: `pnpm --filter shared test` succeeds.
@@ -244,12 +244,12 @@ CGE-08
 
 **Done when**:
 
-- [ ] Tests cover default and custom snapshots.
-- [ ] Tests cover invalid grids, invalid moves, duplicates, stale versions,
+- [x] Tests cover default and custom snapshots.
+- [x] Tests cover invalid grids, invalid moves, duplicates, stale versions,
       and malformed active state.
-- [ ] Tests cover scoring, bonus turns, normal turns, winner, draw, and
+- [x] Tests cover scoring, bonus turns, normal turns, winner, draw, and
       immutability.
-- [ ] No placeholder assertion remains.
+- [x] No placeholder assertion remains.
 
 **Tests**: unit
 **Gate**: `pnpm --filter shared test` succeeds.
@@ -272,9 +272,9 @@ CGE-08
 
 **Done when**:
 
-- [ ] Server and client packages can import the public rules types if needed.
-- [ ] Shared package exports remain type-only where possible.
-- [ ] Full shared and root builds pass.
+- [x] Server and client packages can import the public rules types if needed.
+- [x] Shared package exports remain type-only where possible.
+- [x] Full shared and root builds pass.
 
 **Tests**: none
 **Gate**: `pnpm --filter shared build` and `pnpm build` succeed.
@@ -313,13 +313,13 @@ CGE-08
 
 | Requirement ID | Covered by | Status |
 | --- | --- | --- |
-| CGE-01 | T3, T7 | Planned |
-| CGE-02 | T2, T4, T7 | Planned |
-| CGE-03 | T4, T7 | Planned |
-| CGE-04 | T5, T7 | Planned |
-| CGE-05 | T6, T7 | Planned |
-| CGE-06 | T6, T7 | Planned |
-| CGE-07 | T6, T7 | Planned |
-| CGE-08 | T1, T2, T3, T4, T5, T6, T8 | Planned |
+| CGE-01 | T3, T7 | Complete |
+| CGE-02 | T2, T4, T7 | Complete |
+| CGE-03 | T4, T7 | Complete |
+| CGE-04 | T5, T7 | Complete |
+| CGE-05 | T6, T7 | Complete |
+| CGE-06 | T6, T7 | Complete |
+| CGE-07 | T6, T7 | Complete |
+| CGE-08 | T1, T2, T3, T4, T5, T6, T8 | Complete |
 
 **Coverage:** 8 total, 8 mapped to tasks, 0 unmapped.

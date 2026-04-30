@@ -12,15 +12,15 @@ multiplayer implementation lands.
 
 ## Goals
 
-- [ ] Keep README setup and verification commands aligned with real scripts.
-- [ ] Explain state flow between React, Nakama, the rules engine, and
+- [x] Keep README setup and verification commands aligned with real scripts.
+- [x] Explain state flow between React, Nakama, the rules engine, and
       PostgreSQL.
-- [ ] Document schema, persistence guarantees, and restart recovery behavior.
-- [ ] Document Nakama RPC and realtime message contracts.
-- [ ] Explain reconnect-first behavior and the no-timeout v1 trade-off.
-- [ ] Describe production scaling, CDN placement, spectator/replay extension,
+- [x] Document schema, persistence guarantees, and restart recovery behavior.
+- [x] Document Nakama RPC and realtime message contracts.
+- [x] Explain reconnect-first behavior and the no-timeout v1 trade-off.
+- [x] Describe production scaling, CDN placement, spectator/replay extension,
       and future improvements.
-- [ ] Record final verification results honestly.
+- [x] Record final verification results honestly.
 
 ## Out of Scope
 
@@ -202,15 +202,15 @@ check outcomes without relying on chat history.
 
 | Requirement ID | Story | Requirement | Phase | Status |
 | --- | --- | --- | --- | --- |
-| DOC-01 | Runnable Local Instructions | Document local setup, ports, scripts, and Docker Compose flow. | Tasks | Pending |
-| DOC-02 | Architecture and State Flow | Explain state flow between React, Nakama, rules engine, and PostgreSQL. | Tasks | Pending |
-| DOC-03 | Schema and Contract Documentation | Document database schema and persistence/recovery guarantees. | Tasks | Pending |
-| DOC-04 | Schema and Contract Documentation | Document Nakama RPC and realtime message contracts. | Tasks | Pending |
-| DOC-05 | Disconnect and Recovery Trade-Offs | Explain disconnect/reconnect behavior and v1 no-timeout trade-off. | Tasks | Pending |
-| DOC-06 | Production Considerations | Describe how the system would scale to 10,000 concurrent players. | Tasks | Pending |
-| DOC-07 | Production Considerations | Describe CDN placement for static client assets. | Tasks | Pending |
-| DOC-08 | Production Considerations | Describe future spectator/replay path using move history plus live updates. | Tasks | Pending |
-| DOC-09 | Final Verification Record | Include final verification commands and "What I'd Do Differently With More Time." | Tasks | Pending |
+| DOC-01 | Runnable Local Instructions | Document local setup, ports, scripts, and Docker Compose flow. | Tasks | Complete |
+| DOC-02 | Architecture and State Flow | Explain state flow between React, Nakama, rules engine, and PostgreSQL. | Tasks | Complete |
+| DOC-03 | Schema and Contract Documentation | Document database schema and persistence/recovery guarantees. | Tasks | Complete |
+| DOC-04 | Schema and Contract Documentation | Document Nakama RPC and realtime message contracts. | Tasks | Complete |
+| DOC-05 | Disconnect and Recovery Trade-Offs | Explain disconnect/reconnect behavior and v1 no-timeout trade-off. | Tasks | Complete |
+| DOC-06 | Production Considerations | Describe how the system would scale to 10,000 concurrent players. | Tasks | Complete |
+| DOC-07 | Production Considerations | Describe CDN placement for static client assets. | Tasks | Complete |
+| DOC-08 | Production Considerations | Describe future spectator/replay path using move history plus live updates. | Tasks | Complete |
+| DOC-09 | Final Verification Record | Include final verification commands and "What I'd Do Differently With More Time." | Tasks | Complete |
 
 **Coverage:** 9 total, 9 mapped to tasks, 0 unmapped.
 
@@ -218,13 +218,13 @@ check outcomes without relying on chat history.
 
 ## Success Criteria
 
-- [ ] README claims match implemented behavior and do not overstate planned
+- [x] README claims match implemented behavior and do not overstate planned
       work.
-- [ ] README includes architecture, schema, message contract, reconnect,
+- [x] README includes architecture, schema, message contract, reconnect,
       scaling, CDN, spectator/replay, verification, and future-improvements
       sections.
-- [ ] Final verification records `pnpm build`, `pnpm test`, `pnpm lint`,
+- [x] Final verification records `pnpm build`, `pnpm test`, `pnpm lint`,
       Docker Compose config validation, two-window gameplay, completed outcome
       persistence, and active-game restart recovery.
-- [ ] `.specs/project/ROADMAP.md` references the feature specs and marks
+- [x] `.specs/project/ROADMAP.md` references the feature specs and marks
       statuses honestly after verification.

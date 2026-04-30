@@ -1,12 +1,26 @@
 # Database Migrations
 
 This directory contains explicit PostgreSQL migrations for durable game data.
-The first migration creates the persistence schema required by PF-06.
+The first migration creates the persistence schema required by the playable
+persistent multiplayer slice.
+
+## Docker Compose Apply Path
+
+The local Docker Compose stack mounts `db/migrations/` into PostgreSQL's
+`/docker-entrypoint-initdb.d` directory. PostgreSQL applies the migration when
+the `postgres-data` volume is initialized for the first time:
+
+```sh
+pnpm --filter server build
+docker compose --env-file infra/.env.example -f infra/docker-compose.yml up
+```
+
+If the database volume already exists, PostgreSQL does not replay init scripts.
+For a fresh local schema, remove the Compose volume before starting the stack.
 
 ## Manual Apply Command
 
-Until the Docker/PostgreSQL flow lands in T6, apply the migration manually
-against any local PostgreSQL database:
+To apply the schema against another local PostgreSQL database:
 
 ```sh
 psql "$DATABASE_URL" -f db/migrations/0001_initial_game_persistence.sql
@@ -41,12 +55,13 @@ replaying every move.
 
 ## Recovery and History
 
-For active games, the runtime should persist each accepted move and the updated
-`game_snapshots` row in the same transaction. If the server restarts, `games`
-identifies active matches, `game_players` restores seats and scores, and
-`game_snapshots` provides the latest authoritative state to resume play.
+For active games, the runtime persists each accepted move and the updated
+`game_snapshots` row before broadcasting the accepted snapshot. If the server
+restarts, `games` identifies active matches, `game_players` restores seats and
+scores, and `game_snapshots` provides the latest authoritative state to resume
+play.
 
-When a game completes, the runtime should update `games`, keep the full move
-log in `moves`, and insert one `match_outcomes` row. The outcome row is the
-summary used for match history, while moves remain available for audit and
-future replay or spectator features.
+When a game completes, the runtime updates `games`, keeps the full move log in
+`moves`, and inserts one `match_outcomes` row. The outcome row is the summary
+used for match history, while moves remain available for audit and future
+replay or spectator features.

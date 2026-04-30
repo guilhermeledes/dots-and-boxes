@@ -2,7 +2,7 @@
 
 **Spec**: `.specs/features/persistent-multiplayer-gameplay/spec.md`
 **Design source**: `.specs/project/TECHNICAL_DESIGN.md`
-**Status**: Draft
+**Status**: Implemented; final manual verification pending
 
 ---
 
@@ -78,9 +78,9 @@ PMG-08, PMG-09, PMG-10
 
 **Done when**:
 
-- [ ] Specs and task files are committed with a Conventional Commit message.
-- [ ] Worktrees exist for runtime, contracts, server, and client workers.
-- [ ] Each worker receives only its assigned task definition, relevant spec
+- [x] Specs and task files are committed with a Conventional Commit message.
+- [x] Worktrees exist for runtime, contracts, server, and client workers.
+- [x] Each worker receives only its assigned task definition, relevant spec
       context, write scope, and gate commands.
 
 **Tests**: none
@@ -106,11 +106,11 @@ runtime APIs.
 
 **Done when**:
 
-- [ ] Official Nakama `3.38.0` TypeScript runtime APIs are verified before use.
-- [ ] Build output is compatible with Nakama runtime loading in Docker Compose.
-- [ ] Runtime typings include RPC registration, match handlers, SQL helpers,
+- [x] Official Nakama `3.38.0` TypeScript runtime APIs are verified before use.
+- [x] Build output is compatible with Nakama runtime loading in Docker Compose.
+- [x] Runtime typings include RPC registration, match handlers, SQL helpers,
       logger, dispatcher, and presence shapes needed by later tasks.
-- [ ] Server build and lint pass.
+- [x] Server build and lint pass.
 
 **Tests**: none
 **Gate**: `pnpm --filter server build`, `pnpm --filter server lint`,
@@ -137,12 +137,12 @@ Nakama realtime opcodes.
 
 **Done when**:
 
-- [ ] Create/list/join/rejoin request and response DTOs are exported.
-- [ ] Responses distinguish durable `gameId` from current, replaceable
+- [x] Create/list/join/rejoin request and response DTOs are exported.
+- [x] Responses distinguish durable `gameId` from current, replaceable
       Nakama `matchId`.
-- [ ] Realtime opcode constants are exported and paired with existing typed
+- [x] Realtime opcode constants are exported and paired with existing typed
       JSON message envelopes.
-- [ ] Types do not introduce hard-coded two-player-only data structures.
+- [x] Types do not introduce hard-coded two-player-only data structures.
 
 **Tests**: none
 **Gate**: `pnpm --filter shared build` and `pnpm build` succeed.
@@ -167,10 +167,10 @@ player lookup by Nakama user id.
 
 **Done when**:
 
-- [ ] Player upsert uses Nakama user id and display name.
-- [ ] Returning players reuse the durable player row.
-- [ ] Last-seen metadata updates on session/lobby activity.
-- [ ] Helpers return typed records used by RPC handlers.
+- [x] Player upsert uses Nakama user id and display name.
+- [x] Returning players reuse the durable player row.
+- [x] Last-seen metadata updates on session/lobby activity.
+- [x] Helpers return typed records used by RPC handlers.
 
 **Tests**: integration or manual DB smoke
 **Gate**: `pnpm --filter server build`, `pnpm --filter server lint` succeed.
@@ -195,14 +195,14 @@ discovery, seating, and rejoin context.
 
 **Done when**:
 
-- [ ] `create_game` creates a durable game, creator seat, initial snapshot,
+- [x] `create_game` creates a durable game, creator seat, initial snapshot,
       and current match context.
-- [ ] `list_games` returns joinable waiting games only.
-- [ ] `join_game` assigns the next open seat, starts the game at two seats,
+- [x] `list_games` returns joinable waiting games only.
+- [x] `join_game` assigns the next open seat, starts the game at two seats,
       and rejects full games.
-- [ ] Rejoining a game restores the existing seat instead of creating a
+- [x] Rejoining a game restores the existing seat instead of creating a
       duplicate.
-- [ ] Completed games return final snapshot context and do not accept new
+- [x] Completed games return final snapshot context and do not accept new
       seats.
 
 **Tests**: integration or manual DB/RPC smoke
@@ -228,11 +228,11 @@ presence, and reconnect presence updates.
 
 **Done when**:
 
-- [ ] Match init loads the latest durable snapshot by `gameId`.
-- [ ] Player join sends the current snapshot.
-- [ ] Player leave marks the seat disconnected without deleting game state.
-- [ ] Reconnect marks the seat connected and broadcasts presence.
-- [ ] Runtime treats stored `matchId` as replaceable after restart.
+- [x] Match init loads the latest durable snapshot by `gameId`.
+- [x] Player join sends the current snapshot.
+- [x] Player leave marks the seat disconnected without deleting game state.
+- [x] Reconnect marks the seat connected and broadcasts presence.
+- [x] Runtime treats stored `matchId` as replaceable after restart.
 
 **Tests**: integration or manual RPC/match smoke
 **Gate**: `pnpm --filter server build`, `pnpm --filter server lint` succeed.
@@ -257,13 +257,13 @@ realtime messages.
 
 **Done when**:
 
-- [ ] Malformed payloads reject with `invalid_message`.
-- [ ] Rule rejections do not mutate persisted state.
-- [ ] Accepted moves insert one move row and upsert the updated snapshot in one
+- [x] Malformed payloads reject with `invalid_message`.
+- [x] Rule rejections do not mutate persisted state.
+- [x] Accepted moves insert one move row and upsert the updated snapshot in one
       logical transaction before broadcast.
-- [ ] Completed games update `games`, upsert final snapshot, and insert one
+- [x] Completed games update `games`, upsert final snapshot, and insert one
       `match_outcomes` row.
-- [ ] Broadcasts include `game_snapshot`, `move_rejected`, `player_presence`,
+- [x] Broadcasts include `game_snapshot`, `move_rejected`, `player_presence`,
       and `game_completed` as appropriate.
 
 **Tests**: integration or manual DB smoke
@@ -290,11 +290,11 @@ session/game recovery context.
 
 **Done when**:
 
-- [ ] Nakama JavaScript client dependency is added.
-- [ ] Client can authenticate with a display name session flow.
-- [ ] Browser storage preserves session token, durable `gameId`, current
+- [x] Nakama JavaScript client dependency is added.
+- [x] Client can authenticate with a display name session flow.
+- [x] Browser storage preserves session token, durable `gameId`, current
       `matchId`, and player identity.
-- [ ] Service methods exist for create/list/join/rejoin and match data
+- [x] Service methods exist for create/list/join/rejoin and match data
       send/receive.
 
 **Tests**: none
@@ -319,11 +319,11 @@ name, create, refresh-list, and join actions.
 
 **Done when**:
 
-- [ ] Blank display names are rejected in the UI.
-- [ ] Joinable games render from the server response.
-- [ ] Create and join actions move the user into the game view with the latest
+- [x] Blank display names are rejected in the UI.
+- [x] Joinable games render from the server response.
+- [x] Create and join actions move the user into the game view with the latest
       snapshot.
-- [ ] UI remains compact and functional rather than marketing-oriented.
+- [x] UI remains compact and functional rather than marketing-oriented.
 
 **Tests**: none
 **Gate**: `pnpm --filter client build` succeeds.
@@ -347,13 +347,13 @@ to move intents.
 
 **Done when**:
 
-- [ ] Board renders dots, candidate edges, drawn lines, claimed boxes, scores,
+- [x] Board renders dots, candidate edges, drawn lines, claimed boxes, scores,
       current turn, connection state, and final result.
-- [ ] Client sends `submit_move` intents with known snapshot version.
-- [ ] Client disables obvious out-of-turn actions without deciding
+- [x] Client sends `submit_move` intents with known snapshot version.
+- [x] Client disables obvious out-of-turn actions without deciding
       authoritative state.
-- [ ] Rejected moves show concise feedback without optimistic board mutation.
-- [ ] Refresh restores session/game context and re-renders the latest snapshot.
+- [x] Rejected moves show concise feedback without optimistic board mutation.
+- [x] Refresh restores session/game context and re-renders the latest snapshot.
 
 **Tests**: manual
 **Gate**: `pnpm --filter client build`, then `pnpm build` succeed.
@@ -379,8 +379,8 @@ PMG-08, PMG-09, PMG-10
 
 **Done when**:
 
-- [ ] `pnpm build`, `pnpm test`, and `pnpm lint` pass.
-- [ ] Docker Compose config validates.
+- [x] `pnpm build`, `pnpm test`, and `pnpm lint` pass.
+- [x] Docker Compose config validates.
 - [ ] Two browser windows can create/join/play/finish a game.
 - [ ] Accepted moves create `moves` and `game_snapshots` rows before clients
       rely on broadcast state.
@@ -428,21 +428,21 @@ DB persistence check, Nakama restart recovery.
 | T7 | Client service/storage | none | client build | OK |
 | T8 | Lobby UI | none | client build | OK |
 | T9 | Board interaction | manual | client build, root build | OK |
-| T10 | Integrated workflow | manual/integration | full gates | OK |
+| T10 | Integrated workflow | manual/integration | full gates | Partial: automated gates passed; manual browser, DB, and restart checks remain |
 
 ### Requirement Coverage
 
 | Requirement ID | Covered by | Status |
 | --- | --- | --- |
-| PMG-01 | T3, T4, T7, T8, T10 | Planned |
-| PMG-02 | T2, T4, T8, T10 | Planned |
-| PMG-03 | T1, T2, T4, T5, T10 | Planned |
-| PMG-04 | T2, T6, T7, T9, T10 | Planned |
-| PMG-05 | T6, T10 | Planned |
-| PMG-06 | T6, T10 | Planned |
-| PMG-07 | T2, T5, T6, T9, T10 | Planned |
-| PMG-08 | T8, T9, T10 | Planned |
-| PMG-09 | T3, T4, T5, T7, T9, T10 | Planned |
-| PMG-10 | T5, T9, T10 | Planned |
+| PMG-01 | T3, T4, T7, T8, T10 | Implemented |
+| PMG-02 | T2, T4, T8, T10 | Implemented |
+| PMG-03 | T1, T2, T4, T5, T10 | Implemented |
+| PMG-04 | T2, T6, T7, T9, T10 | Implemented |
+| PMG-05 | T6, T10 | Implemented |
+| PMG-06 | T6, T10 | Implemented |
+| PMG-07 | T2, T5, T6, T9, T10 | Implemented |
+| PMG-08 | T8, T9, T10 | Implemented |
+| PMG-09 | T3, T4, T5, T7, T9, T10 | Implemented |
+| PMG-10 | T5, T9, T10 | Implemented |
 
 **Coverage:** 10 total, 10 mapped to tasks, 0 unmapped.

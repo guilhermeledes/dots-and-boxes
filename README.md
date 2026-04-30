@@ -1,33 +1,50 @@
 # Arkadium Coding Challenge
 
-## Current Implementation Direction
+## Current Implementation
 
 This repository implements the challenge with **Nakama** as the
-authoritative game server instead of a custom Socket.IO server. Nakama will
-handle player sessions, real-time match communication, authoritative match
-logic, and PostgreSQL-backed durable persistence through explicit SQL
-migrations. The browser client will use React + Vite and the Nakama JavaScript
-client SDK. The implementation is a `pnpm` workspace monorepo using
-root domain folders for `client/`, `server/`, `shared/`, `db/`, and `infra/`.
+authoritative game server instead of a custom Socket.IO server. Nakama handles
+player sessions, lobby RPCs, authoritative match communication, and
+PostgreSQL-backed durable persistence through explicit SQL migrations. The
+browser client uses React + Vite and the Nakama JavaScript client SDK. The
+implementation is a `pnpm` workspace monorepo using root domain folders for
+`client/`, `server/`, `shared/`, `db/`, and `infra/`.
 
 The project technical design is tracked in
 `.specs/project/TECHNICAL_DESIGN.md`.
 
 ## Implementation Status
 
-Milestone 1 foundation is implemented:
+Implemented:
 
-- `client/`: React + Vite + TypeScript shell on port `5173`.
-- `server/`: TypeScript Nakama runtime package with a placeholder module
-  initializer.
-- `shared/`: shared game, player, move, snapshot, and realtime message
-  contracts.
+- `client/`: React + Vite + TypeScript browser app on port `5173`, with
+  display-name login, lobby controls, local session/game recovery context, and
+  a playable board UI backed by server snapshots.
+- `server/`: TypeScript Nakama runtime with lobby RPCs, authoritative match
+  lifecycle, presence updates, move validation, persisted snapshots, move
+  history, and completed match outcomes.
+- `shared/`: shared game, player, move, snapshot, lobby, realtime message, and
+  deterministic rules-engine contracts.
 - `db/`: PostgreSQL migration for players, games, seats, moves, snapshots, and
   match outcomes.
 - `infra/`: Docker Compose stack for PostgreSQL, Nakama, and client dev.
 
-Gameplay rules, lobby behavior, realtime match handling, persistence writes,
-and reconnect recovery are intentionally still planned for later milestones.
+Verified in this workspace:
+
+- `pnpm build`
+- `pnpm test`
+- `pnpm lint`
+- `docker compose -f infra/docker-compose.yml config`
+- `pnpm --filter shared test` with 17 rules-engine tests
+
+Manual checks still recommended before submission:
+
+- Run the Docker stack and exercise two browser windows through create, list,
+  join, move submission, completion, and refresh/rejoin.
+- Inspect PostgreSQL rows for `moves`, `game_snapshots`, and
+  `match_outcomes` after accepted moves and completion.
+- Restart Nakama during an active game and verify rejoin recovers the latest
+  durable snapshot by `gameId`.
 
 ## Local Development
 
@@ -105,6 +122,113 @@ shared/  TypeScript contracts shared by client and server
 db/      PostgreSQL migrations and schema notes
 infra/   Docker Compose and local environment examples
 ```
+
+## Architecture
+
+The browser authenticates with Nakama using a challenge-friendly device
+session, then calls lobby RPCs to create, list, join, or rejoin durable games.
+RPC responses always distinguish the stable PostgreSQL `gameId` from the
+current Nakama `matchId`, because a match can be recreated after a runtime
+restart while the durable game remains the same.
+
+During play, the client renders the latest `GameSnapshot` and sends
+`submit_move` intents with the edge and known snapshot version. The client does
+not decide whether a move is legal. The Nakama match runtime validates the move,
+updates authoritative state, persists accepted changes, and only then
+broadcasts the updated snapshot.
+
+```text
+React client
+  -> Nakama auth and lobby RPCs
+  -> Nakama authoritative match messages
+  -> runtime validation and persistence
+  -> PostgreSQL players/games/seats/moves/snapshots/outcomes
+  -> broadcast snapshot/rejection/presence/completion messages
+```
+
+The shared package contains the tested pure rules engine used for deterministic
+rules coverage. The Nakama runtime currently mirrors that rules logic in
+`server/src/runtime-rules.ts` because the local Nakama TypeScript build emits a
+single global ES5 runtime file with `module: "None"`. That trade-off keeps the
+Docker-loaded runtime compatible with Nakama while preserving the tested shared
+rules API for review and future bundling work.
+
+## Runtime Contracts
+
+Lobby RPC ids:
+
+| RPC | Purpose |
+| --- | --- |
+| `create_game` | Upserts the authenticated player, creates a durable waiting game, seats the creator, stores the initial snapshot, and returns `gameId`, `matchId`, seat, and snapshot. |
+| `list_games` | Returns joinable waiting games with summaries and current match ids. |
+| `join_game` | Seats the player in an existing waiting game, starts it at two seats, and returns the latest snapshot. |
+| `rejoin_game` | Restores an existing seat and returns the latest durable game context with a replaceable current `matchId`. |
+
+Realtime opcodes are exported from `shared/src/realtime.ts`:
+
+| Opcode | Message |
+| --- | --- |
+| `1` | `join_game` |
+| `2` | `submit_move` |
+| `101` | `game_snapshot` |
+| `102` | `move_rejected` |
+| `103` | `player_presence` |
+| `104` | `game_completed` |
+
+## Persistence Model
+
+PostgreSQL stores the durable game model:
+
+| Table | Purpose |
+| --- | --- |
+| `players` | Durable player row keyed by Nakama user id, with display name and last-seen metadata. |
+| `games` | Match lifecycle, grid dimensions, current turn, winner/draw state, move count, and timestamps. |
+| `game_players` | Ordered seats, per-player score, connection flag, join time, and last-seen time. |
+| `moves` | Append-only accepted move history with sequence, player, edge, and completed box count. |
+| `game_snapshots` | Latest full JSON snapshot per game for restart recovery. |
+| `match_outcomes` | Completed result with winner or draw, final scores, move count, duration, and completion time. |
+
+Accepted moves are written before realtime broadcasts. A completed move updates
+`games`, writes the latest snapshot, and inserts a `match_outcomes` row in the
+same logical persistence path.
+
+## Reconnect And Recovery
+
+The client stores the Nakama session token, refresh token, durable `gameId`,
+current `matchId`, player id, display name, and device id in `localStorage`.
+On refresh, it restores or refreshes the session, calls `rejoin_game`, joins the
+current match, and renders the latest persisted snapshot.
+
+Disconnection handling is reconnect-first in v1. The server marks seats as
+disconnected on match leave and connected again on join, but it does not apply
+timeouts or forfeits.
+
+## Production Notes
+
+For 10,000 concurrent players, I would keep Nakama authoritative match
+ownership but run it as a cluster, put static Vite assets behind a CDN, and
+keep WebSocket traffic origin-bound to Nakama. PostgreSQL pressure would come
+from per-move writes and lobby queries; the current indexes cover status,
+player/game lookup, move sequence, and outcome history, while a production
+version would add metrics, connection limits, and likely separate read paths
+for history or analytics.
+
+Spectator mode can reuse persisted move history for replay and join the live
+Nakama match for current snapshots. A future replay UI would query `moves` by
+`game_id, sequence` and reconstruct state from the initial snapshot plus move
+log.
+
+## What I Would Do Differently With More Time
+
+- Bundle the Nakama runtime so it can import the shared rules engine directly
+  instead of mirroring runtime-compatible rules code.
+- Add automated integration tests against a disposable PostgreSQL/Nakama stack.
+- Add a small match-history or replay screen backed by `moves` and
+  `match_outcomes`.
+- Add reconnect timeout and forfeit policy decisions after reviewing product
+  expectations.
+- Add structured runtime logging and metrics around RPCs, move commits, and
+  reconnects.
 
 ## Overview
 

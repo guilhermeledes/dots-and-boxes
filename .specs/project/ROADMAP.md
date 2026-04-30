@@ -1,7 +1,8 @@
 # Roadmap
 
-**Current milestone:** Playable Persistent Multiplayer MVP
-**Status:** Milestone 1 complete, Milestone 2 next
+**Current milestone:** Final manual verification
+**Status:** Milestones 1-4 implemented; automated gates passed; two-window,
+database, and restart recovery smoke checks remain manual
 
 ---
 
@@ -57,7 +58,7 @@ turns, and game completion.
 
 ### Features
 
-**Rules engine** - PLANNED
+**Rules engine** - COMPLETE
 
 - Validate horizontal and vertical edges between adjacent dots.
 - Reject duplicate, out-of-bounds, and out-of-turn moves.
@@ -65,7 +66,7 @@ turns, and game completion.
 - Award a bonus turn when a player completes at least one box.
 - Resolve the winner or draw when all possible lines are drawn.
 
-**Rules tests** - PLANNED
+**Rules tests** - COMPLETE
 
 - Cover valid and invalid edge placement.
 - Cover normal turn rotation and bonus turns.
@@ -85,21 +86,21 @@ the same state after every accepted move.
 
 ### Features
 
-**Lobby API** - PLANNED
+**Lobby API** - IMPLEMENTED
 
 - Authenticate browser players with Nakama sessions.
 - Create a new game with a default 5x5 dot grid.
 - List or discover joinable games through Nakama-backed lobby behavior.
 - Join a game as a player and fetch the latest game snapshot.
 
-**Nakama realtime flow** - PLANNED
+**Nakama realtime flow** - IMPLEMENTED
 
 - Join a Nakama authoritative match for a game.
 - Submit move intents as match data messages.
 - Broadcast updated game state after accepted moves.
 - Broadcast player connection changes and final game results.
 
-**Browser game UI** - PLANNED
+**Browser game UI** - IMPLEMENTED
 
 - Render the lobby, player name entry, and join/create actions.
 - Render the dot grid, drawn lines, claimed boxes, scores, current turn, and
@@ -123,13 +124,13 @@ completed match history is stored and documented without a v1 history UI.
 
 ### Features
 
-**Atomic move persistence** - PLANNED
+**Atomic move persistence** - IMPLEMENTED
 
 - Persist each accepted move.
 - Persist the updated game snapshot in the same transaction.
 - Record completed match outcome, final score, move count, and duration.
 
-**Reconnect flow** - PLANNED
+**Reconnect flow** - IMPLEMENTED
 
 - Store the Nakama session and game context in the browser.
 - Restore the player's seat after refresh or reconnect.
@@ -148,25 +149,27 @@ works for the challenge.
 
 ### Features
 
-**Architecture write-up** - PLANNED
+**Architecture write-up** - COMPLETE
 
 - Explain how game state flows between the client, Nakama, and PostgreSQL.
 - Document the database schema and persistence trade-offs.
 - Document the Nakama match message contract.
 - Explain disconnect and reconnect behavior.
 
-**Production considerations** - PLANNED
+**Production considerations** - COMPLETE
 
 - Describe how the system would scale to 10,000 concurrent players.
 - Explain where a CDN fits for static client assets.
 - Describe how spectator mode could use move history plus live room updates.
 - Add a "What I'd Do Differently With More Time" section.
 
-**Final verification** - PLANNED
+**Final verification** - PARTIAL
 
-- Run automated rules and server tests.
-- Verify two-window real-time gameplay manually.
-- Verify active game recovery after server restart.
+- `pnpm build`, `pnpm test`, `pnpm lint`, and Docker Compose config
+  validation pass.
+- Two-window real-time gameplay, database row inspection, completed outcome
+  inspection, and active game recovery after Nakama restart remain manual
+  checks before final submission.
 
 ---
 

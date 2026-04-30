@@ -2,7 +2,7 @@
 
 **Spec**: `.specs/features/delivery-documentation/spec.md`
 **Design source**: `.specs/project/TECHNICAL_DESIGN.md`
-**Status**: Draft
+**Status**: Complete
 
 ---
 
@@ -57,11 +57,11 @@ startup behavior.
 
 **Done when**:
 
-- [ ] Prerequisites match the actual Node, `pnpm`, Docker, and Compose
+- [x] Prerequisites match the actual Node, `pnpm`, Docker, and Compose
       expectations.
-- [ ] Install, build, test, lint, and run commands match real scripts.
-- [ ] Service ports and env-file behavior match `infra/docker-compose.yml`.
-- [ ] Verification commands distinguish automated gates from manual checks.
+- [x] Install, build, test, lint, and run commands match real scripts.
+- [x] Service ports and env-file behavior match `infra/docker-compose.yml`.
+- [x] Verification commands distinguish automated gates from manual checks.
 
 **Tests**: none
 **Gate**: `git diff --check` succeeds.
@@ -86,12 +86,12 @@ server runtime code.
 
 **Done when**:
 
-- [ ] README identifies React, Nakama, rules engine, PostgreSQL, and shared
+- [x] README identifies React, Nakama, rules engine, PostgreSQL, and shared
       contracts.
-- [ ] README explains intent submission, server validation, persist-before-
+- [x] README explains intent submission, server validation, persist-before-
       broadcast, snapshots, moves, and completed outcomes.
-- [ ] Database table descriptions match the migration.
-- [ ] Lobby RPC and realtime message descriptions match shared contracts and
+- [x] Database table descriptions match the migration.
+- [x] Lobby RPC and realtime message descriptions match shared contracts and
       server behavior.
 
 **Tests**: none
@@ -116,14 +116,14 @@ production scaling, CDN placement, spectator/replay, and future improvements.
 
 **Done when**:
 
-- [ ] Reconnect-first behavior is documented, including no timeout or forfeit
+- [x] Reconnect-first behavior is documented, including no timeout or forfeit
       in v1.
-- [ ] Scaling notes describe Nakama clustering, match ownership, database
+- [x] Scaling notes describe Nakama clustering, match ownership, database
       bottlenecks, indexes, and metrics.
-- [ ] CDN notes place static Vite assets behind a CDN and keep realtime
+- [x] CDN notes place static Vite assets behind a CDN and keep realtime
       traffic origin-bound.
-- [ ] Spectator/replay notes use persisted move history plus live updates.
-- [ ] "What I'd Do Differently With More Time" is present and honest.
+- [x] Spectator/replay notes use persisted move history plus live updates.
+- [x] "What I'd Do Differently With More Time" is present and honest.
 
 **Tests**: none
 **Gate**: `git diff --check` succeeds.
@@ -148,13 +148,13 @@ or spec statuses only where behavior is verified.
 
 **Done when**:
 
-- [ ] README lists `pnpm build`, `pnpm test`, `pnpm lint`, and Compose config
+- [x] README lists `pnpm build`, `pnpm test`, `pnpm lint`, and Compose config
       validation results.
-- [ ] README records two-window gameplay, DB persistence, completed outcome,
+- [x] README records two-window gameplay, DB persistence, completed outcome,
       and Nakama restart recovery checks.
-- [ ] Any unverified item is listed as unverified with a concrete remaining
+- [x] Any unverified item is listed as unverified with a concrete remaining
       manual check.
-- [ ] Roadmap and task statuses reflect verified behavior, not intent.
+- [x] Roadmap and task statuses reflect verified behavior, not intent.
 
 **Tests**: none
 **Gate**: `git diff --check` succeeds.
@@ -186,14 +186,14 @@ or spec statuses only where behavior is verified.
 
 | Requirement ID | Covered by | Status |
 | --- | --- | --- |
-| DOC-01 | T1, T4 | Planned |
-| DOC-02 | T2 | Planned |
-| DOC-03 | T2 | Planned |
-| DOC-04 | T2 | Planned |
-| DOC-05 | T3 | Planned |
-| DOC-06 | T3 | Planned |
-| DOC-07 | T3 | Planned |
-| DOC-08 | T3 | Planned |
-| DOC-09 | T1, T3, T4 | Planned |
+| DOC-01 | T1, T4 | Complete |
+| DOC-02 | T2 | Complete |
+| DOC-03 | T2 | Complete |
+| DOC-04 | T2 | Complete |
+| DOC-05 | T3 | Complete |
+| DOC-06 | T3 | Complete |
+| DOC-07 | T3 | Complete |
+| DOC-08 | T3 | Complete |
+| DOC-09 | T1, T3, T4 | Complete |
 
 **Coverage:** 9 total, 9 mapped to tasks, 0 unmapped.
