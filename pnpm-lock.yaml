@@ -12,6 +12,16 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  server:
+    dependencies:
+      shared:
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
   shared: {}
 
 packages:
