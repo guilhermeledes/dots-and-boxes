@@ -53,6 +53,8 @@ from documented commands.
 **Target:** Automated tests cover legal moves, scoring, turn order, bonus
 turns, and game completion.
 
+**Feature plan:** `.specs/features/core-game-engine/spec.md`.
+
 ### Features
 
 **Rules engine** - PLANNED
@@ -78,6 +80,8 @@ near real time.
 
 **Target:** Two browser windows can join the same game, submit moves, and see
 the same state after every accepted move.
+
+**Feature plan:** `.specs/features/persistent-multiplayer-gameplay/spec.md`.
 
 ### Features
 
@@ -111,6 +115,12 @@ the same state after every accepted move.
 **Target:** An in-progress game can resume after a server restart, and completed
 games remain available as match history.
 
+**Feature plan:** `.specs/features/persistent-multiplayer-gameplay/spec.md`.
+
+**Planning note:** This milestone is implemented as part of the persisted-first
+multiplayer slice. Accepted moves must be stored before realtime broadcast, and
+completed match history is stored and documented without a v1 history UI.
+
 ### Features
 
 **Atomic move persistence** - PLANNED
@@ -133,6 +143,8 @@ games remain available as match history.
 
 **Target:** The README explains how to run the app and why the architecture
 works for the challenge.
+
+**Feature plan:** `.specs/features/delivery-documentation/spec.md`.
 
 ### Features
 
