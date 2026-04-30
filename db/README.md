@@ -28,7 +28,7 @@ constraint protects seat assignment, while `(game_id, player_id)` lets other
 tables prove a move, turn, or winner belongs to a seated player.
 
 `moves` is the append-only accepted move history. `(game_id, sequence)` keeps
-move replay ordered, and `(game_id, orientation, row, column)` prevents
+move replay ordered, and `(game_id, orientation, edge_row, edge_column)` prevents
 duplicate edge records for one game.
 
 `game_snapshots` stores the latest JSONB authoritative state for restart

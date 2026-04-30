@@ -92,6 +92,10 @@ The default local database settings are in `infra/.env.example`. The initial
 challenge schema is applied from `db/migrations/` when PostgreSQL initializes a
 fresh data volume.
 
+If one of the default host ports is already in use, override `CLIENT_PORT`,
+`POSTGRES_PORT`, `NAKAMA_HTTP_PORT`, or `NAKAMA_CONSOLE_PORT` in a local env
+file and pass it with `--env-file`.
+
 ## Monorepo Layout
 
 ```text

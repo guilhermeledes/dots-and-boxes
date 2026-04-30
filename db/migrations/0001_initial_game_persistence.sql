@@ -60,12 +60,12 @@ CREATE TABLE moves (
   sequence integer NOT NULL CHECK (sequence > 0),
   player_id uuid NOT NULL,
   orientation text NOT NULL CHECK (orientation IN ('horizontal', 'vertical')),
-  row integer NOT NULL CHECK (row >= 0),
-  column integer NOT NULL CHECK (column >= 0),
+  edge_row integer NOT NULL CHECK (edge_row >= 0),
+  edge_column integer NOT NULL CHECK (edge_column >= 0),
   completed_box_count integer NOT NULL DEFAULT 0 CHECK (completed_box_count >= 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (game_id, sequence),
-  UNIQUE (game_id, orientation, row, column),
+  UNIQUE (game_id, orientation, edge_row, edge_column),
   FOREIGN KEY (game_id, player_id)
     REFERENCES game_players(game_id, player_id)
 );

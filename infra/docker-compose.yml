@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdb}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ../db/migrations:/docker-entrypoint-initdb.d:ro
@@ -38,10 +38,10 @@ services:
         --session.token_expiry_sec 7200
         --runtime.path /nakama/data/modules
     ports:
-      - "7350:7350"
-      - "7351:7351"
+      - "${NAKAMA_HTTP_PORT:-7350}:7350"
+      - "${NAKAMA_CONSOLE_PORT:-7351}:7351"
     volumes:
-      - ../server/dist:/nakama/data/modules:ro
+      - ../server/dist/index.js:/nakama/data/modules/index.js:ro
     healthcheck:
       test: ["CMD", "/nakama/nakama", "healthcheck"]
       interval: 10s
@@ -51,11 +51,11 @@ services:
   client:
     image: ${CLIENT_IMAGE:-node:25.2.1-alpine}
     working_dir: /workspace
-    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm --filter client dev"
+    command: sh -c "npm install --global pnpm@10.26.1 && pnpm install --frozen-lockfile && pnpm --filter client dev"
     depends_on:
       - nakama
     ports:
-      - "5173:5173"
+      - "${CLIENT_PORT:-5173}:5173"
     volumes:
       - ..:/workspace
       - client-node-modules:/workspace/node_modules
