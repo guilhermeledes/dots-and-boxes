@@ -1,7 +1,7 @@
 # Roadmap
 
 **Current milestone:** Playable Persistent Multiplayer MVP
-**Status:** Planning
+**Status:** Milestone 1 complete, Milestone 2 next
 
 ---
 
@@ -18,7 +18,7 @@ from documented commands.
 
 ### Features
 
-**TypeScript workspace** - PLANNED
+**TypeScript workspace** - COMPLETE
 
 - Set up a `pnpm` workspace monorepo using root domain folders: `client/`,
   `server/`, `shared/`, `db/`, and `infra/`.
@@ -27,19 +27,19 @@ from documented commands.
 - Add shared TypeScript types in `shared/` for game state, moves, players, and
   Nakama match messages.
 
-**Local infrastructure** - PLANNED
+**Local infrastructure** - COMPLETE
 
 - Add Docker Compose for Nakama, PostgreSQL, and the client.
 - Configure environment variables for local development.
 - Document setup and run commands.
 
-**Database schema and migrations** - PLANNED
+**Database schema and migrations** - COMPLETE
 
 - Model players, games, game players, moves, and persisted game snapshots.
 - Use explicit SQL migrations for PostgreSQL-backed durable game data.
 - Keep the schema compatible with match history and future spectator support.
 
-**Test foundation** - PLANNED
+**Test foundation** - COMPLETE
 
 - Configure the server-side test runner.
 - Add a first rules-engine test to validate the test path.

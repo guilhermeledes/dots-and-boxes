@@ -14,12 +14,12 @@ persistence, SQL migrations, and Docker Compose.
 
 ## Goals
 
-- [ ] Create a `pnpm` workspace monorepo using root domain folders.
-- [ ] Define shared TypeScript contracts used by the client and Nakama runtime.
-- [ ] Establish local Nakama, PostgreSQL, and client development services.
-- [ ] Add SQL migration structure for durable game persistence.
-- [ ] Add the first Vitest path for server-side rules work.
-- [ ] Document real setup, run, build, lint, and test commands once implemented.
+- [x] Create a `pnpm` workspace monorepo using root domain folders.
+- [x] Define shared TypeScript contracts used by the client and Nakama runtime.
+- [x] Establish local Nakama, PostgreSQL, and client development services.
+- [x] Add SQL migration structure for durable game persistence.
+- [x] Add the first Vitest path for server-side rules work.
+- [x] Document real setup, run, build, lint, and test commands once implemented.
 
 ## Out of Scope
 
@@ -146,15 +146,15 @@ the expected build/test behavior for the scaffold.
 
 | Requirement ID | Story | Requirement | Phase | Status |
 | --- | --- | --- | --- | --- |
-| PF-01 | Monorepo Workspace Foundation | Define root `pnpm` workspace with `client/`, `server/`, `shared/`, `db/`, and `infra/`. | Tasks | Pending |
-| PF-02 | Monorepo Workspace Foundation | Define root scripts for `dev`, `build`, `test`, and `lint`. | Tasks | Pending |
-| PF-03 | Shared Contracts and Runtime Skeleton | Define shared game, player, move, snapshot, and realtime message contracts. | Tasks | Pending |
-| PF-04 | Shared Contracts and Runtime Skeleton | Scaffold Nakama TypeScript runtime package and build output. | Tasks | Pending |
-| PF-05 | Shared Contracts and Runtime Skeleton | Scaffold React/Vite client package consuming shared contracts. | Tasks | Pending |
-| PF-06 | Local Infrastructure and Persistence Foundation | Define SQL migration structure for durable game persistence tables. | Tasks | Pending |
-| PF-07 | Local Infrastructure and Persistence Foundation | Define Docker Compose services for Nakama, PostgreSQL, and client dev. | Tasks | Pending |
-| PF-08 | Test and Documentation Foundation | Configure Vitest and the first rules-engine test path. | Tasks | Pending |
-| PF-09 | Test and Documentation Foundation | Document real setup, run, build, lint, and test commands in README. | Tasks | Pending |
+| PF-01 | Monorepo Workspace Foundation | Define root `pnpm` workspace with `client/`, `server/`, `shared/`, `db/`, and `infra/`. | Tasks | Complete |
+| PF-02 | Monorepo Workspace Foundation | Define root scripts for `dev`, `build`, `test`, and `lint`. | Tasks | Complete |
+| PF-03 | Shared Contracts and Runtime Skeleton | Define shared game, player, move, snapshot, and realtime message contracts. | Tasks | Complete |
+| PF-04 | Shared Contracts and Runtime Skeleton | Scaffold Nakama TypeScript runtime package and build output. | Tasks | Complete |
+| PF-05 | Shared Contracts and Runtime Skeleton | Scaffold React/Vite client package consuming shared contracts. | Tasks | Complete |
+| PF-06 | Local Infrastructure and Persistence Foundation | Define SQL migration structure for durable game persistence tables. | Tasks | Complete |
+| PF-07 | Local Infrastructure and Persistence Foundation | Define Docker Compose services for Nakama, PostgreSQL, and client dev. | Tasks | Complete |
+| PF-08 | Test and Documentation Foundation | Configure Vitest and the first rules-engine test path. | Tasks | Complete |
+| PF-09 | Test and Documentation Foundation | Document real setup, run, build, lint, and test commands in README. | Tasks | Complete |
 
 **Coverage:** 9 total, 9 mapped to planned tasks, 0 unmapped.
 
@@ -162,11 +162,10 @@ the expected build/test behavior for the scaffold.
 
 ## Success Criteria
 
-- [ ] A fresh clone can install dependencies with `pnpm`.
-- [ ] Root scripts exist for development, build, lint, and test workflows.
-- [ ] The monorepo has the agreed root domain folders and package boundaries.
-- [ ] Shared contracts compile and are importable from client and server code.
-- [ ] Local infrastructure and database migration structure are ready for
+- [x] A fresh clone can install dependencies with `pnpm`.
+- [x] Root scripts exist for development, build, lint, and test workflows.
+- [x] The monorepo has the agreed root domain folders and package boundaries.
+- [x] Shared contracts compile and are importable from client and server code.
+- [x] Local infrastructure and database migration structure are ready for
       Milestones 2-4.
-- [ ] The first Vitest path verifies that automated rules-engine tests can run.
-
+- [x] The first Vitest path verifies that automated rules-engine tests can run.

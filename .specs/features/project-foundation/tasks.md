@@ -2,7 +2,7 @@
 
 **Spec**: `.specs/features/project-foundation/spec.md`  
 **Design source**: `.specs/project/TECHNICAL_DESIGN.md`  
-**Status**: Draft
+**Status**: Complete
 
 ---
 
@@ -48,11 +48,11 @@ T1 + T2 + T3 + T4 + T5 + T6 + T7 → T8
 
 **Done when**:
 
-- [ ] Root `pnpm-workspace.yaml` includes `client`, `server`, `shared`, `db`,
+- [x] Root `pnpm-workspace.yaml` includes `client`, `server`, `shared`, `db`,
       and `infra` workspace entries as applicable.
-- [ ] Root `package.json` defines `dev`, `build`, `test`, and `lint` scripts.
-- [ ] Workspace package names and script names follow one convention.
-- [ ] Root TypeScript configuration is present or intentionally deferred with
+- [x] Root `package.json` defines `dev`, `build`, `test`, and `lint` scripts.
+- [x] Workspace package names and script names follow one convention.
+- [x] Root TypeScript configuration is present or intentionally deferred with
       a documented reason.
 
 **Tests**: none  
@@ -78,13 +78,13 @@ contract.
 
 **Done when**:
 
-- [ ] Shared package exports game, player, move, snapshot, and realtime message
+- [x] Shared package exports game, player, move, snapshot, and realtime message
       types.
-- [ ] Edge and box identifiers follow canonical row/column/orientation
+- [x] Edge and box identifiers follow canonical row/column/orientation
       conventions.
-- [ ] Types avoid hard-coding exactly two players where future extensibility is
+- [x] Types avoid hard-coding exactly two players where future extensibility is
       straightforward.
-- [ ] Shared package has a build or typecheck script.
+- [x] Shared package has a build or typecheck script.
 
 **Tests**: none  
 **Gate**: `pnpm --filter shared build` succeeds.  
@@ -108,10 +108,10 @@ output.
 
 **Done when**:
 
-- [ ] Server package has TypeScript configuration for Nakama runtime source.
-- [ ] Runtime entrypoint exists with minimal registration placeholder.
-- [ ] Server package imports shared contracts without duplicating them.
-- [ ] Build output path is compatible with the local Nakama service planned in
+- [x] Server package has TypeScript configuration for Nakama runtime source.
+- [x] Runtime entrypoint exists with minimal registration placeholder.
+- [x] Server package imports shared contracts without duplicating them.
+- [x] Build output path is compatible with the local Nakama service planned in
       `infra/`.
 
 **Tests**: none  
@@ -137,10 +137,10 @@ contracts.
 
 **Done when**:
 
-- [ ] Client package uses React + Vite + TypeScript.
-- [ ] Minimal app shell exists without implementing gameplay UI.
-- [ ] Client imports at least one shared contract through workspace linking.
-- [ ] Client dev server is configured for the planned local Vite port `5173`.
+- [x] Client package uses React + Vite + TypeScript.
+- [x] Minimal app shell exists without implementing gameplay UI.
+- [x] Client imports at least one shared contract through workspace linking.
+- [x] Client dev server is configured for the planned local Vite port `5173`.
 
 **Tests**: none  
 **Gate**: `pnpm --filter client build` succeeds.  
@@ -163,12 +163,12 @@ contracts.
 
 **Done when**:
 
-- [ ] Migration structure exists under `db/`.
-- [ ] Initial migration defines players, games, game players, moves, game
+- [x] Migration structure exists under `db/`.
+- [x] Initial migration defines players, games, game players, moves, game
       snapshots, and match outcomes.
-- [ ] Foreign keys and indexes support game lookup, player seats, move history
+- [x] Foreign keys and indexes support game lookup, player seats, move history
       by game/sequence, and completed match history.
-- [ ] Schema documentation explains how tables map to restart recovery and
+- [x] Schema documentation explains how tables map to restart recovery and
       match history.
 
 **Tests**: none  
@@ -193,12 +193,12 @@ documented manual apply command.
 
 **Done when**:
 
-- [ ] Docker Compose defines PostgreSQL, Nakama, and client services.
-- [ ] Planned ports are documented: Vite `5173`, Nakama HTTP `7350`, Nakama
+- [x] Docker Compose defines PostgreSQL, Nakama, and client services.
+- [x] Planned ports are documented: Vite `5173`, Nakama HTTP `7350`, Nakama
       console `7351`, PostgreSQL `5432`.
-- [ ] Environment variables needed for local services are declared through an
+- [x] Environment variables needed for local services are declared through an
       example env file or README section.
-- [ ] Nakama can load the built server runtime module path.
+- [x] Nakama can load the built server runtime module path.
 
 **Tests**: none  
 **Gate**: `docker compose -f infra/docker-compose.yml config` succeeds.  
@@ -222,11 +222,11 @@ created during implementation.
 
 **Done when**:
 
-- [ ] Vitest is configured for the package that will own deterministic rules.
-- [ ] A first placeholder or minimal rules-engine test runs through the root
+- [x] Vitest is configured for the package that will own deterministic rules.
+- [x] A first placeholder or minimal rules-engine test runs through the root
       `pnpm test` command.
-- [ ] Test command fails on real assertion failures.
-- [ ] No gameplay rule behavior beyond the foundation test path is implemented.
+- [x] Test command fails on real assertion failures.
+- [x] No gameplay rule behavior beyond the foundation test path is implemented.
 
 **Tests**: unit  
 **Gate**: `pnpm test` succeeds.  
@@ -250,10 +250,10 @@ and local infrastructure commands.
 
 **Done when**:
 
-- [ ] README documents the domain-folder monorepo layout.
-- [ ] README setup/run/test commands match real package scripts.
-- [ ] README documents local service ports and required environment variables.
-- [ ] README stays explicit that gameplay, realtime, and recovery behavior are
+- [x] README documents the domain-folder monorepo layout.
+- [x] README setup/run/test commands match real package scripts.
+- [x] README documents local service ports and required environment variables.
+- [x] README stays explicit that gameplay, realtime, and recovery behavior are
       handled by later milestones unless already implemented.
 
 **Tests**: none  
@@ -267,15 +267,15 @@ using the documented commands.
 
 | Requirement ID | Covered by | Status |
 | --- | --- | --- |
-| PF-01 | T1 | Planned |
-| PF-02 | T1 | Planned |
-| PF-03 | T2 | Planned |
-| PF-04 | T3 | Planned |
-| PF-05 | T4 | Planned |
-| PF-06 | T5 | Planned |
-| PF-07 | T6 | Planned |
-| PF-08 | T7 | Planned |
-| PF-09 | T8 | Planned |
+| PF-01 | T1 | Complete |
+| PF-02 | T1 | Complete |
+| PF-03 | T2 | Complete |
+| PF-04 | T3 | Complete |
+| PF-05 | T4 | Complete |
+| PF-06 | T5 | Complete |
+| PF-07 | T6 | Complete |
+| PF-08 | T7 | Complete |
+| PF-09 | T8 | Complete |
 
 **Coverage:** 9 total, 9 mapped to tasks, 0 unmapped.
 
@@ -308,4 +308,3 @@ using the documented commands.
 | T6 | Infrastructure config only | none | Docker Compose config | OK |
 | T7 | Test foundation | unit | `pnpm test` | OK |
 | T8 | Documentation only | none | Documented command smoke | OK |
-

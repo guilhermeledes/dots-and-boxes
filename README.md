@@ -2,16 +2,105 @@
 
 ## Current Implementation Direction
 
-This repository will implement the challenge with **Nakama** as the
+This repository implements the challenge with **Nakama** as the
 authoritative game server instead of a custom Socket.IO server. Nakama will
 handle player sessions, real-time match communication, authoritative match
 logic, and PostgreSQL-backed durable persistence through explicit SQL
 migrations. The browser client will use React + Vite and the Nakama JavaScript
-client SDK. The implementation is planned as a `pnpm` workspace monorepo using
+client SDK. The implementation is a `pnpm` workspace monorepo using
 root domain folders for `client/`, `server/`, `shared/`, `db/`, and `infra/`.
 
 The project technical design is tracked in
 `.specs/project/TECHNICAL_DESIGN.md`.
+
+## Implementation Status
+
+Milestone 1 foundation is implemented:
+
+- `client/`: React + Vite + TypeScript shell on port `5173`.
+- `server/`: TypeScript Nakama runtime package with a placeholder module
+  initializer.
+- `shared/`: shared game, player, move, snapshot, and realtime message
+  contracts.
+- `db/`: PostgreSQL migration for players, games, seats, moves, snapshots, and
+  match outcomes.
+- `infra/`: Docker Compose stack for PostgreSQL, Nakama, and client dev.
+
+Gameplay rules, lobby behavior, realtime match handling, persistence writes,
+and reconnect recovery are intentionally still planned for later milestones.
+
+## Local Development
+
+Prerequisites:
+
+- Node.js with Corepack available.
+- `pnpm` `10.26.1`.
+- Docker Desktop or Docker Engine with Docker Compose.
+
+Install dependencies:
+
+```sh
+pnpm install
+```
+
+Run workspace checks:
+
+```sh
+pnpm build
+pnpm test
+pnpm lint
+```
+
+Package-specific checks:
+
+```sh
+pnpm --filter shared build
+pnpm --filter server build
+pnpm --filter client build
+pnpm --filter shared test
+```
+
+Run the client dev server directly:
+
+```sh
+pnpm --filter client dev
+```
+
+Validate the local Docker Compose stack:
+
+```sh
+docker compose -f infra/docker-compose.yml config
+```
+
+Start the local stack after building the server runtime:
+
+```sh
+pnpm --filter server build
+docker compose --env-file infra/.env.example -f infra/docker-compose.yml up
+```
+
+Local service ports:
+
+| Service | Port | Purpose |
+| --- | --- | --- |
+| Vite client | `5173` | Browser app |
+| PostgreSQL | `5432` | Nakama and challenge persistence database |
+| Nakama HTTP/WebSocket | `7350` | Client API and realtime transport |
+| Nakama console | `7351` | Local Nakama admin console |
+
+The default local database settings are in `infra/.env.example`. The initial
+challenge schema is applied from `db/migrations/` when PostgreSQL initializes a
+fresh data volume.
+
+## Monorepo Layout
+
+```text
+client/  React + Vite browser client
+server/  Nakama TypeScript runtime module
+shared/  TypeScript contracts shared by client and server
+db/      PostgreSQL migrations and schema notes
+infra/   Docker Compose and local environment examples
+```
 
 ## Overview
 
