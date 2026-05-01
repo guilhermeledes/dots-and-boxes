@@ -1,104 +1,165 @@
 var persistentMatchHandler: nkruntime.MatchHandler<PersistentMatchState> = {
-  matchInit: function (_ctx, logger, nk, params) {
-    var gameId = typeof params.gameId === "string" ? params.gameId : "";
-    if (!gameId) {
-      throw makeNakamaError("gameId match parameter is required.", nkruntime.Codes.INVALID_ARGUMENT);
-    }
-
-    var snapshot = requireLatestSnapshot(nk, gameId);
-    logger.info("initialized match for durable game %s at snapshot version %s", gameId, snapshot.version);
-
-    return {
-      state: {
-        gameId: gameId,
-        snapshot: snapshot
-      },
-      tickRate: 1,
-      label: gameId
-    };
-  },
-
-  matchJoinAttempt: function (_ctx, _logger, nk, _dispatcher, _tick, state, presence) {
-    var player = getRuntimePlayerByNakamaUserId(nk, presence.userId);
-    if (!player) {
-      return { state: state, accept: false, rejectMessage: "Player is not registered." };
-    }
-
-    var seat = getSeatForPlayer(nk, state.gameId, player.id);
-    if (!seat) {
-      return { state: state, accept: false, rejectMessage: "Player is not seated in this game." };
-    }
-
-    return { state: state, accept: true };
-  },
-
-  matchJoin: function (_ctx, logger, nk, dispatcher, _tick, state, presences) {
-    var latestSnapshot = requireLatestSnapshot(nk, state.gameId);
-    for (var index = 0; index < presences.length; index += 1) {
-      var player = getRuntimePlayerByNakamaUserId(nk, presences[index].userId);
-      if (!player) {
-        continue;
-      }
-
-      updateSeatConnection(nk, state.gameId, player.id, true);
-      latestSnapshot = requireLatestSnapshot(nk, state.gameId);
-
-      sendServerMessage(
-        dispatcher,
-        OPCODE_GAME_SNAPSHOT,
-        {
-          type: "game_snapshot",
-          snapshot: latestSnapshot,
-          reason: "joined"
-        },
-        [presences[index]]
-      );
-      broadcastPresence(dispatcher, state.gameId, player.id, "connected");
-      logger.info("player %s connected to durable game %s", player.id, state.gameId);
-    }
-
-    state.snapshot = latestSnapshot;
-    return { state: state };
-  },
-
-  matchLeave: function (_ctx, logger, nk, dispatcher, _tick, state, presences) {
-    for (var index = 0; index < presences.length; index += 1) {
-      var player = getRuntimePlayerByNakamaUserId(nk, presences[index].userId);
-      if (!player) {
-        continue;
-      }
-
-      updateSeatConnection(nk, state.gameId, player.id, false);
-      broadcastPresence(dispatcher, state.gameId, player.id, "disconnected");
-      logger.info("player %s disconnected from durable game %s", player.id, state.gameId);
-    }
-
-    state.snapshot = requireLatestSnapshot(nk, state.gameId);
-    return { state: state };
-  },
-
-  matchLoop: function (_ctx, logger, nk, dispatcher, _tick, state, messages) {
-    for (var index = 0; index < messages.length; index += 1) {
-      var message = messages[index];
-      if (message.opCode !== OPCODE_SUBMIT_MOVE) {
-        continue;
-      }
-
-      state = handleSubmitMoveMessage(logger, nk, dispatcher, state, message);
-    }
-
-    return { state: state };
-  },
-
-  matchTerminate: function (_ctx, logger, _nk, _dispatcher, _tick, state, graceSeconds) {
-    logger.info("terminating match for durable game %s with grace %s", state.gameId, graceSeconds);
-    return { state: state };
-  },
-
-  matchSignal: function (_ctx, _logger, _nk, _dispatcher, _tick, state, data) {
-    return { state: state, data: data };
-  }
+  matchInit: matchInit,
+  matchJoinAttempt: matchJoinAttempt,
+  matchJoin: matchJoin,
+  matchLeave: matchLeave,
+  matchLoop: matchLoop,
+  matchTerminate: matchTerminate,
+  matchSignal: matchSignal
 };
+
+function matchInit(
+  _ctx: RuntimeContext,
+  logger: Logger,
+  nk: Nakama,
+  params: nkruntime.JsonMap
+): { state: PersistentMatchState; tickRate: number; label: string } {
+  var gameId = typeof params.gameId === "string" ? params.gameId : "";
+  if (!gameId) {
+    throw makeNakamaError("gameId match parameter is required.", nkruntime.Codes.INVALID_ARGUMENT);
+  }
+
+  var snapshot = requireLatestSnapshot(nk, gameId);
+  logger.info("initialized match for durable game %s at snapshot version %s", gameId, snapshot.version);
+
+  return {
+    state: {
+      gameId: gameId,
+      snapshot: snapshot
+    },
+    tickRate: 1,
+    label: matchLabel(gameId)
+  };
+}
+
+function matchJoinAttempt(
+  _ctx: RuntimeContext,
+  _logger: Logger,
+  nk: Nakama,
+  _dispatcher: nkruntime.MatchDispatcher,
+  _tick: number,
+  state: PersistentMatchState,
+  presence: nkruntime.Presence
+): { state: PersistentMatchState; accept: boolean; rejectMessage?: string } {
+  var player = getRuntimePlayerByNakamaUserId(nk, presence.userId);
+  if (!player) {
+    return { state: state, accept: false, rejectMessage: "Player is not registered." };
+  }
+
+  var seat = getSeatForPlayer(nk, state.gameId, player.id);
+  if (!seat) {
+    return { state: state, accept: false, rejectMessage: "Player is not seated in this game." };
+  }
+
+  return { state: state, accept: true };
+}
+
+function matchJoin(
+  _ctx: RuntimeContext,
+  logger: Logger,
+  nk: Nakama,
+  dispatcher: nkruntime.MatchDispatcher,
+  _tick: number,
+  state: PersistentMatchState,
+  presences: nkruntime.Presence[]
+): { state: PersistentMatchState } {
+  var latestSnapshot = requireLatestSnapshot(nk, state.gameId);
+  for (var index = 0; index < presences.length; index += 1) {
+    var player = getRuntimePlayerByNakamaUserId(nk, presences[index].userId);
+    if (!player) {
+      continue;
+    }
+
+    updateSeatConnection(nk, state.gameId, player.id, true);
+    latestSnapshot = requireLatestSnapshot(nk, state.gameId);
+
+    sendServerMessage(
+      dispatcher,
+      OPCODE_GAME_SNAPSHOT,
+      {
+        type: "game_snapshot",
+        snapshot: latestSnapshot,
+        reason: "joined"
+      },
+      [presences[index]]
+    );
+    broadcastPresence(dispatcher, state.gameId, player.id, "connected");
+    logger.info("player %s connected to durable game %s", player.id, state.gameId);
+  }
+
+  state.snapshot = latestSnapshot;
+  return { state: state };
+}
+
+function matchLeave(
+  _ctx: RuntimeContext,
+  logger: Logger,
+  nk: Nakama,
+  dispatcher: nkruntime.MatchDispatcher,
+  _tick: number,
+  state: PersistentMatchState,
+  presences: nkruntime.Presence[]
+): { state: PersistentMatchState } {
+  for (var index = 0; index < presences.length; index += 1) {
+    var player = getRuntimePlayerByNakamaUserId(nk, presences[index].userId);
+    if (!player) {
+      continue;
+    }
+
+    updateSeatConnection(nk, state.gameId, player.id, false);
+    broadcastPresence(dispatcher, state.gameId, player.id, "disconnected");
+    logger.info("player %s disconnected from durable game %s", player.id, state.gameId);
+  }
+
+  state.snapshot = requireLatestSnapshot(nk, state.gameId);
+  return { state: state };
+}
+
+function matchLoop(
+  _ctx: RuntimeContext,
+  logger: Logger,
+  nk: Nakama,
+  dispatcher: nkruntime.MatchDispatcher,
+  _tick: number,
+  state: PersistentMatchState,
+  messages: nkruntime.MatchMessage[]
+): { state: PersistentMatchState } {
+  for (var index = 0; index < messages.length; index += 1) {
+    var message = messages[index];
+    if (message.opCode !== OPCODE_SUBMIT_MOVE) {
+      continue;
+    }
+
+    state = handleSubmitMoveMessage(logger, nk, dispatcher, state, message);
+  }
+
+  return { state: state };
+}
+
+function matchTerminate(
+  _ctx: RuntimeContext,
+  logger: Logger,
+  _nk: Nakama,
+  _dispatcher: nkruntime.MatchDispatcher,
+  _tick: number,
+  state: PersistentMatchState,
+  graceSeconds: number
+): { state: PersistentMatchState } {
+  logger.info("terminating match for durable game %s with grace %s", state.gameId, graceSeconds);
+  return { state: state };
+}
+
+function matchSignal(
+  _ctx: RuntimeContext,
+  _logger: Logger,
+  _nk: Nakama,
+  _dispatcher: nkruntime.MatchDispatcher,
+  _tick: number,
+  state: PersistentMatchState,
+  data: string
+): { state: PersistentMatchState; data?: string } {
+  return { state: state, data: data };
+}
 
 function handleSubmitMoveMessage(
   logger: Logger,

@@ -146,12 +146,36 @@ function rpcRejoinGame(ctx: RuntimeContext, logger: Logger, nk: Nakama, payload:
 }
 
 function findOrCreateMatch(nk: Nakama, gameId: string): string {
-  var matches = nk.matchList(10, true, gameId, 0, MAX_V1_PLAYERS);
-  if (matches.length > 0) {
-    return matches[0].matchId;
+  var storedMatchId = getStoredMatchId(nk, gameId);
+  if (storedMatchId) {
+    return storedMatchId;
   }
 
-  return nk.matchCreate(MATCH_MODULE_NAME, { gameId: gameId });
+  var label = matchLabel(gameId);
+  var matches = nk.matchList(100, true, undefined, undefined, undefined, undefined);
+  for (var index = 0; index < matches.length; index += 1) {
+    if (matches[index].label === label) {
+      storeMatchId(nk, gameId, matches[index].matchId);
+      return matches[index].matchId;
+    }
+  }
+
+  var matchId = nk.matchCreate(MATCH_MODULE_NAME, { gameId: gameId });
+  storeMatchId(nk, gameId, matchId);
+  return matchId;
+}
+
+function matchLabel(gameId: string): string {
+  return stringifyJson({ gameId: gameId });
+}
+
+function getStoredMatchId(nk: Nakama, gameId: string): string | null {
+  var row = sqlOne(nk, "SELECT current_match_id FROM games WHERE id = $1::uuid", [gameId]);
+  return row && row.current_match_id ? String(row.current_match_id) : null;
+}
+
+function storeMatchId(nk: Nakama, gameId: string, matchId: string): void {
+  nk.sqlExec("UPDATE games SET current_match_id = $2, updated_at = now() WHERE id = $1::uuid", [gameId, matchId]);
 }
 
 function gridFromPayload(value: unknown): RuntimeGridDimensions {

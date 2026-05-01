@@ -382,10 +382,10 @@ PMG-08, PMG-09, PMG-10
 - [x] `pnpm build`, `pnpm test`, and `pnpm lint` pass.
 - [x] Docker Compose config validates.
 - [ ] Two browser windows can create/join/play/finish a game.
-- [ ] Accepted moves create `moves` and `game_snapshots` rows before clients
+- [x] Accepted moves create `moves` and `game_snapshots` rows before clients
       rely on broadcast state.
 - [ ] Completed games create one `match_outcomes` row.
-- [ ] Nakama restart recovery restores an in-progress game by durable
+- [x] Nakama restart recovery restores an in-progress game by durable
       `gameId`.
 
 **Tests**: manual and integration smoke
@@ -428,7 +428,7 @@ DB persistence check, Nakama restart recovery.
 | T7 | Client service/storage | none | client build | OK |
 | T8 | Lobby UI | none | client build | OK |
 | T9 | Board interaction | manual | client build, root build | OK |
-| T10 | Integrated workflow | manual/integration | full gates | Partial: automated gates passed; manual browser, DB, and restart checks remain |
+| T10 | Integrated workflow | manual/integration | full gates | Partial: automated gates, SDK realtime smoke, DB move/snapshot smoke, restart recovery, and client bootstrap passed; browser UX and completed outcome remain |
 
 ### Requirement Coverage
 

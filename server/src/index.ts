@@ -1,4 +1,6 @@
-var InitModule: InitModule = function (_ctx, logger, _nk, initializer) {
+var InitModule: InitModule = function (_ctx, logger, nk, initializer) {
+  nk.sqlExec("UPDATE games SET current_match_id = NULL WHERE status <> 'completed'");
+
   initializer.registerRpc(RPC_CREATE_GAME, rpcCreateGame);
   initializer.registerRpc(RPC_LIST_GAMES, rpcListGames);
   initializer.registerRpc(RPC_JOIN_GAME, rpcJoinGame);

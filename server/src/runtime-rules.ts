@@ -278,7 +278,7 @@ function initializeScores(playerSeats: RuntimePlayerSeat[]): RuntimeScoreByPlaye
   return scores;
 }
 
-function sortPlayerSeats(playerSeats: RuntimePlayerSeat[]): RuntimePlayerSeat[] {
+function sortPlayerSeats(playerSeats: RuntimePlayerSeat[] | undefined): RuntimePlayerSeat[] {
   var seats = copyPlayerSeats(playerSeats);
   seats.sort(function (left, right) {
     return left.seatIndex - right.seatIndex;
@@ -296,28 +296,31 @@ function findPlayerSeat(playerSeats: RuntimePlayerSeat[], playerId: string): Run
   return null;
 }
 
-function edgeKeyMap(edges: RuntimeEdgeId[]): { [key: string]: boolean } {
+function edgeKeyMap(edges: RuntimeEdgeId[] | undefined): { [key: string]: boolean } {
   var edgeKeys: { [key: string]: boolean } = {};
-  for (var index = 0; index < edges.length; index += 1) {
-    edgeKeys[canonicalRuntimeEdgeKey(edges[index])] = true;
+  var edgeList = edges || [];
+  for (var index = 0; index < edgeList.length; index += 1) {
+    edgeKeys[canonicalRuntimeEdgeKey(edgeList[index])] = true;
   }
 
   return edgeKeys;
 }
 
-function claimedBoxKeyMap(boxes: RuntimeClaimedBox[]): { [key: string]: boolean } {
+function claimedBoxKeyMap(boxes: RuntimeClaimedBox[] | undefined): { [key: string]: boolean } {
   var boxKeys: { [key: string]: boolean } = {};
-  for (var index = 0; index < boxes.length; index += 1) {
-    boxKeys[canonicalRuntimeBoxKey(boxes[index])] = true;
+  var boxList = boxes || [];
+  for (var index = 0; index < boxList.length; index += 1) {
+    boxKeys[canonicalRuntimeBoxKey(boxList[index])] = true;
   }
 
   return boxKeys;
 }
 
-function copyPlayerSeats(playerSeats: RuntimePlayerSeat[]): RuntimePlayerSeat[] {
+function copyPlayerSeats(playerSeats: RuntimePlayerSeat[] | undefined): RuntimePlayerSeat[] {
   var seats: RuntimePlayerSeat[] = [];
-  for (var index = 0; index < playerSeats.length; index += 1) {
-    var seat = playerSeats[index];
+  var seatList = playerSeats || [];
+  for (var index = 0; index < seatList.length; index += 1) {
+    var seat = seatList[index];
     seats.push({
       playerId: seat.playerId,
       seatIndex: seat.seatIndex,
@@ -331,10 +334,11 @@ function copyPlayerSeats(playerSeats: RuntimePlayerSeat[]): RuntimePlayerSeat[] 
   return seats;
 }
 
-function copyEdges(edges: RuntimeEdgeId[]): RuntimeEdgeId[] {
+function copyEdges(edges: RuntimeEdgeId[] | undefined): RuntimeEdgeId[] {
   var copiedEdges: RuntimeEdgeId[] = [];
-  for (var index = 0; index < edges.length; index += 1) {
-    copiedEdges.push(copyEdge(edges[index]));
+  var edgeList = edges || [];
+  for (var index = 0; index < edgeList.length; index += 1) {
+    copiedEdges.push(copyEdge(edgeList[index]));
   }
 
   return copiedEdges;
@@ -344,13 +348,14 @@ function copyEdge(edge: RuntimeEdgeId): RuntimeEdgeId {
   return { orientation: edge.orientation, row: edge.row, column: edge.column };
 }
 
-function copyClaimedBoxes(boxes: RuntimeClaimedBox[]): RuntimeClaimedBox[] {
+function copyClaimedBoxes(boxes: RuntimeClaimedBox[] | undefined): RuntimeClaimedBox[] {
   var copiedBoxes: RuntimeClaimedBox[] = [];
-  for (var index = 0; index < boxes.length; index += 1) {
+  var boxList = boxes || [];
+  for (var index = 0; index < boxList.length; index += 1) {
     copiedBoxes.push({
-      row: boxes[index].row,
-      column: boxes[index].column,
-      claimedByPlayerId: boxes[index].claimedByPlayerId
+      row: boxList[index].row,
+      column: boxList[index].column,
+      claimedByPlayerId: boxList[index].claimedByPlayerId
     });
   }
 
@@ -366,11 +371,11 @@ function copyBoxes(boxes: RuntimeBoxId[]): RuntimeBoxId[] {
   return copiedBoxes;
 }
 
-function copyScores(scores: RuntimeScoreByPlayerId): RuntimeScoreByPlayerId {
+function copyScores(scores: RuntimeScoreByPlayerId | undefined): RuntimeScoreByPlayerId {
   var copiedScores: RuntimeScoreByPlayerId = {};
-  var playerIds = Object.keys(scores);
+  var playerIds = Object.keys(scores || {});
   for (var index = 0; index < playerIds.length; index += 1) {
-    copiedScores[playerIds[index]] = scores[playerIds[index]];
+    copiedScores[playerIds[index]] = (scores as RuntimeScoreByPlayerId)[playerIds[index]];
   }
 
   return copiedScores;

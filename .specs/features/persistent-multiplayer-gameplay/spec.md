@@ -258,7 +258,7 @@ same active game with the latest persisted snapshot.
 - [ ] Two browser windows can create or join the same game, play legal moves,
       see synchronized snapshots, and finish a match.
 - [ ] A refreshed browser restores the same seat and latest snapshot.
-- [ ] After Nakama restart, an in-progress game resumes from the persisted
+- [x] After Nakama restart, an in-progress game resumes from the persisted
       snapshot.
 - [ ] Completed match outcomes are stored in PostgreSQL and documented, without
       adding a v1 match history UI.

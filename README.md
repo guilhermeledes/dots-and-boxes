@@ -36,15 +36,19 @@ Verified in this workspace:
 - `pnpm lint`
 - `docker compose -f infra/docker-compose.yml config`
 - `pnpm --filter shared test` with 17 rules-engine tests
+- Isolated Docker bootstrap on alternate ports: PostgreSQL migration,
+  Nakama health, and Vite client HTTP response.
+- SDK smoke flow: authenticate two players, create/list/join/rejoin one game,
+  join one realtime match, submit one accepted move, and verify persisted
+  `moves` and `game_snapshots` rows.
+- Nakama restart recovery smoke: recreate the Nakama container and rejoin the
+  same active game from the latest persisted snapshot.
 
 Manual checks still recommended before submission:
 
-- Run the Docker stack and exercise two browser windows through create, list,
-  join, move submission, completion, and refresh/rejoin.
-- Inspect PostgreSQL rows for `moves`, `game_snapshots`, and
-  `match_outcomes` after accepted moves and completion.
-- Restart Nakama during an active game and verify rejoin recovers the latest
-  durable snapshot by `gameId`.
+- Exercise the full flow through two actual browser windows, not only the SDK
+  smoke script.
+- Play a game to completion and inspect `match_outcomes`.
 
 ## Local Development
 
@@ -182,7 +186,7 @@ PostgreSQL stores the durable game model:
 | Table | Purpose |
 | --- | --- |
 | `players` | Durable player row keyed by Nakama user id, with display name and last-seen metadata. |
-| `games` | Match lifecycle, grid dimensions, current turn, winner/draw state, move count, and timestamps. |
+| `games` | Match lifecycle, grid dimensions, current turn, replaceable current match id, winner/draw state, move count, and timestamps. |
 | `game_players` | Ordered seats, per-player score, connection flag, join time, and last-seen time. |
 | `moves` | Append-only accepted move history with sequence, player, edge, and completed box count. |
 | `game_snapshots` | Latest full JSON snapshot per game for restart recovery. |
@@ -197,7 +201,9 @@ same logical persistence path.
 The client stores the Nakama session token, refresh token, durable `gameId`,
 current `matchId`, player id, display name, and device id in `localStorage`.
 On refresh, it restores or refreshes the session, calls `rejoin_game`, joins the
-current match, and renders the latest persisted snapshot.
+current match, and renders the latest persisted snapshot. On Nakama startup,
+non-completed games clear stale match ids so the next rejoin creates a fresh
+authoritative match from the durable snapshot.
 
 Disconnection handling is reconnect-first in v1. The server marks seats as
 disconnected on match leave and connected again on join, but it does not apply

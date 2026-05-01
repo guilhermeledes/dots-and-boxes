@@ -35,7 +35,8 @@ extension so UUID primary keys can use `gen_random_uuid()`.
 last-seen timestamps used by reconnect flows.
 
 `games` stores the authoritative match lifecycle: status, grid size, current
-turn, winner or draw state, move count, and lifecycle timestamps.
+turn, replaceable current Nakama match id, winner or draw state, move count,
+and lifecycle timestamps.
 
 `game_players` stores seats within each game. The `(game_id, seat_index)` unique
 constraint protects seat assignment, while `(game_id, player_id)` lets other

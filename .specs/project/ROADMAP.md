@@ -1,8 +1,9 @@
 # Roadmap
 
 **Current milestone:** Final manual verification
-**Status:** Milestones 1-4 implemented; automated gates passed; two-window,
-database, and restart recovery smoke checks remain manual
+**Status:** Milestones 1-4 implemented; automated gates, SDK realtime smoke,
+database move/snapshot smoke, restart recovery smoke, and client bootstrap
+passed; full two-browser UX and completed-outcome smoke remain manual
 
 ---
 
@@ -167,9 +168,11 @@ works for the challenge.
 
 - `pnpm build`, `pnpm test`, `pnpm lint`, and Docker Compose config
   validation pass.
-- Two-window real-time gameplay, database row inspection, completed outcome
-  inspection, and active game recovery after Nakama restart remain manual
-  checks before final submission.
+- Isolated Docker bootstrap, SDK-level realtime move submission, accepted move
+  persistence, latest snapshot persistence, and active game recovery after
+  Nakama restart pass.
+- Full two-browser UX and completed outcome inspection remain manual checks
+  before final submission.
 
 ---
 

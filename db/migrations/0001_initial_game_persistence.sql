@@ -18,6 +18,7 @@ CREATE TABLE games (
   grid_width integer NOT NULL DEFAULT 5 CHECK (grid_width >= 2),
   grid_height integer NOT NULL DEFAULT 5 CHECK (grid_height >= 2),
   current_turn_player_id uuid,
+  current_match_id text,
   winner_player_id uuid,
   draw boolean NOT NULL DEFAULT false,
   move_count integer NOT NULL DEFAULT 0 CHECK (move_count >= 0),

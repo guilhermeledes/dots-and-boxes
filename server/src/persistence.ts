@@ -166,12 +166,12 @@ function joinDurableGame(
       "SELECT player_id FROM game_players WHERE game_id = $1::uuid ORDER BY seat_index ASC LIMIT 1 " +
       "), updated_game AS ( " +
       "UPDATE games SET " +
-      "status = CASE WHEN (SELECT COUNT(*) FROM game_players WHERE game_id = $1::uuid) >= $3 THEN 'active' ELSE status END, " +
+      "status = CASE WHEN (SELECT count + 1 FROM seat_count) >= $3 THEN 'active' ELSE status END, " +
       "current_turn_player_id = CASE " +
-      "WHEN (SELECT COUNT(*) FROM game_players WHERE game_id = $1::uuid) >= $3 AND current_turn_player_id IS NULL " +
+      "WHEN (SELECT count + 1 FROM seat_count) >= $3 AND current_turn_player_id IS NULL " +
       "THEN (SELECT player_id FROM first_seat) ELSE current_turn_player_id END, " +
       "started_at = CASE " +
-      "WHEN (SELECT COUNT(*) FROM game_players WHERE game_id = $1::uuid) >= $3 AND started_at IS NULL " +
+      "WHEN (SELECT count + 1 FROM seat_count) >= $3 AND started_at IS NULL " +
       "THEN now() ELSE started_at END, " +
       "updated_at = now() " +
       "WHERE id = $1::uuid AND EXISTS (SELECT 1 FROM inserted_seat) " +
@@ -449,7 +449,16 @@ function snapshotFromJson(value: unknown): RuntimeGameSnapshot {
     return JSON.parse(value) as RuntimeGameSnapshot;
   }
 
-  return value as RuntimeGameSnapshot;
+  if (isArray(value)) {
+    var bytes = value as number[];
+    var text = "";
+    for (var index = 0; index < bytes.length; index += 1) {
+      text += String.fromCharCode(bytes[index]);
+    }
+    return JSON.parse(text) as RuntimeGameSnapshot;
+  }
+
+  return JSON.parse(JSON.stringify(value)) as RuntimeGameSnapshot;
 }
 
 function normalizeDisplayName(value: unknown, ctx: RuntimeContext): string {
