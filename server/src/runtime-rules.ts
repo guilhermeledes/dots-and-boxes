@@ -1,15 +1,31 @@
-// SPEC_DEVIATION: The server runtime duplicates the shared rules behavior here.
-// Reason: the current Nakama runtime build emits global ES5 scripts with module: "None",
-// so importing the workspace shared package would require package/tsconfig changes outside
-// this worktree's allowed write scope.
-function createRuntimeInitialSnapshot(
+import type {
+  RuntimeApplyMoveResult,
+  RuntimeAcceptedMove,
+  RuntimeBoxId,
+  RuntimeClaimedBox,
+  RuntimeEdgeId,
+  RuntimeGameResult,
+  RuntimeGameSnapshot,
+  RuntimeGameStatus,
+  RuntimeGridDimensions,
+  RuntimeMoveIntent,
+  RuntimeMoveRejectedCode,
+  RuntimeMoveRejectedResult,
+  RuntimePlayerSeat,
+  RuntimeScoreByPlayerId
+} from "./runtime-types";
+
+// SPEC_DEVIATION: The server runtime still duplicates the shared rules behavior here.
+// Reason: this refactor is limited to runtime modernization and Storage Engine persistence;
+// shared-rules consolidation is deferred until after the bundle pipeline is stable.
+export function createRuntimeInitialSnapshot(
   gameId: string,
   grid: RuntimeGridDimensions,
   playerSeats: RuntimePlayerSeat[],
   status: RuntimeGameStatus,
   now: string
 ): RuntimeGameSnapshot {
-  var orderedSeats = sortPlayerSeats(playerSeats);
+  let orderedSeats = sortPlayerSeats(playerSeats);
 
   return {
     gameId: gameId,
@@ -28,7 +44,7 @@ function createRuntimeInitialSnapshot(
   };
 }
 
-function applyRuntimeMove(
+export function applyRuntimeMove(
   snapshot: RuntimeGameSnapshot,
   intent: RuntimeMoveIntent,
   now: string
@@ -41,8 +57,8 @@ function applyRuntimeMove(
     return rejectRuntimeMove("game_not_active", "Game is not active.", snapshot);
   }
 
-  var orderedSeats = sortPlayerSeats(snapshot.playerSeats);
-  var movingSeat = findPlayerSeat(orderedSeats, intent.playerId);
+  let orderedSeats = sortPlayerSeats(snapshot.playerSeats);
+  let movingSeat = findPlayerSeat(orderedSeats, intent.playerId);
 
   if (!movingSeat) {
     return rejectRuntimeMove("player_not_seated", "Player is not seated in this game.", snapshot);
@@ -64,24 +80,24 @@ function applyRuntimeMove(
     return rejectRuntimeMove("edge_out_of_bounds", "Edge is outside the grid bounds.", snapshot);
   }
 
-  var drawnEdgeKeys = edgeKeyMap(snapshot.drawnEdges);
-  var edgeKey = canonicalRuntimeEdgeKey(intent.edge);
+  let drawnEdgeKeys = edgeKeyMap(snapshot.drawnEdges);
+  let edgeKey = canonicalRuntimeEdgeKey(intent.edge);
 
   if (drawnEdgeKeys[edgeKey]) {
     return rejectRuntimeMove("edge_already_drawn", "Edge has already been drawn.", snapshot);
   }
 
-  var nextEdge = copyEdge(intent.edge);
-  var nextDrawnEdges = copyEdges(snapshot.drawnEdges);
+  let nextEdge = copyEdge(intent.edge);
+  let nextDrawnEdges = copyEdges(snapshot.drawnEdges);
   nextDrawnEdges.push(nextEdge);
 
-  var nextDrawnEdgeKeys = edgeKeyMap(nextDrawnEdges);
-  var existingClaimedBoxKeys = claimedBoxKeyMap(snapshot.claimedBoxes);
-  var adjacentBoxes = adjacentRuntimeBoxesForEdge(intent.edge, snapshot.grid);
-  var completedBoxes: RuntimeClaimedBox[] = [];
+  let nextDrawnEdgeKeys = edgeKeyMap(nextDrawnEdges);
+  let existingClaimedBoxKeys = claimedBoxKeyMap(snapshot.claimedBoxes);
+  let adjacentBoxes = adjacentRuntimeBoxesForEdge(intent.edge, snapshot.grid);
+  let completedBoxes: RuntimeClaimedBox[] = [];
 
-  for (var adjacentIndex = 0; adjacentIndex < adjacentBoxes.length; adjacentIndex += 1) {
-    var adjacentBox = adjacentBoxes[adjacentIndex];
+  for (let adjacentIndex = 0; adjacentIndex < adjacentBoxes.length; adjacentIndex += 1) {
+    let adjacentBox = adjacentBoxes[adjacentIndex];
     if (existingClaimedBoxKeys[canonicalRuntimeBoxKey(adjacentBox)]) {
       continue;
     }
@@ -95,23 +111,23 @@ function applyRuntimeMove(
     }
   }
 
-  var nextScores = copyScores(snapshot.scores);
-  for (var seatIndex = 0; seatIndex < orderedSeats.length; seatIndex += 1) {
+  let nextScores = copyScores(snapshot.scores);
+  for (let seatIndex = 0; seatIndex < orderedSeats.length; seatIndex += 1) {
     if (nextScores[orderedSeats[seatIndex].playerId] === undefined) {
       nextScores[orderedSeats[seatIndex].playerId] = 0;
     }
   }
   nextScores[intent.playerId] = (nextScores[intent.playerId] || 0) + completedBoxes.length;
 
-  var moveCount = snapshot.moveCount + 1;
-  var completed = nextDrawnEdges.length === totalRuntimeLegalEdgeCount(snapshot.grid);
-  var nextTurnPlayerId = snapshot.currentTurnPlayerId;
+  let moveCount = snapshot.moveCount + 1;
+  let completed = nextDrawnEdges.length === totalRuntimeLegalEdgeCount(snapshot.grid);
+  let nextTurnPlayerId = snapshot.currentTurnPlayerId;
 
   if (!completed) {
     nextTurnPlayerId = completedBoxes.length > 0 ? intent.playerId : nextRuntimePlayerId(orderedSeats, intent.playerId);
   }
 
-  var nextSnapshot: RuntimeGameSnapshot = {
+  let nextSnapshot: RuntimeGameSnapshot = {
     gameId: snapshot.gameId,
     grid: { dotRows: snapshot.grid.dotRows, dotColumns: snapshot.grid.dotColumns },
     status: completed ? "completed" : "active",
@@ -128,7 +144,7 @@ function applyRuntimeMove(
     completedAt: completed ? now : snapshot.completedAt
   };
 
-  var acceptedMove: RuntimeAcceptedMove = {
+  let acceptedMove: RuntimeAcceptedMove = {
     gameId: intent.gameId,
     sequence: moveCount,
     playerId: intent.playerId,
@@ -188,7 +204,7 @@ function totalRuntimeLegalEdgeCount(grid: RuntimeGridDimensions): number {
 }
 
 function adjacentRuntimeBoxesForEdge(edge: RuntimeEdgeId, grid: RuntimeGridDimensions): RuntimeBoxId[] {
-  var boxes: RuntimeBoxId[] = [];
+  let boxes: RuntimeBoxId[] = [];
 
   if (edge.orientation === "horizontal") {
     if (edge.row > 0) {
@@ -210,8 +226,8 @@ function adjacentRuntimeBoxesForEdge(edge: RuntimeEdgeId, grid: RuntimeGridDimen
 }
 
 function boxIsComplete(box: RuntimeBoxId, edgeKeys: { [key: string]: boolean }): boolean {
-  var edges = runtimeBoxEdges(box);
-  for (var index = 0; index < edges.length; index += 1) {
+  let edges = runtimeBoxEdges(box);
+  for (let index = 0; index < edges.length; index += 1) {
     if (!edgeKeys[canonicalRuntimeEdgeKey(edges[index])]) {
       return false;
     }
@@ -234,13 +250,13 @@ function buildRuntimeGameResult(
   moveCount: number,
   completedAt: string
 ): RuntimeGameResult {
-  var playerIds = Object.keys(scores);
-  var highestScore = -1;
-  var winners: string[] = [];
+  let playerIds = Object.keys(scores);
+  let highestScore = -1;
+  let winners: string[] = [];
 
-  for (var index = 0; index < playerIds.length; index += 1) {
-    var playerId = playerIds[index];
-    var score = scores[playerId];
+  for (let index = 0; index < playerIds.length; index += 1) {
+    let playerId = playerIds[index];
+    let score = scores[playerId];
 
     if (score > highestScore) {
       highestScore = score;
@@ -260,7 +276,7 @@ function buildRuntimeGameResult(
 }
 
 function nextRuntimePlayerId(playerSeats: RuntimePlayerSeat[], currentPlayerId: string): string {
-  for (var index = 0; index < playerSeats.length; index += 1) {
+  for (let index = 0; index < playerSeats.length; index += 1) {
     if (playerSeats[index].playerId === currentPlayerId) {
       return playerSeats[(index + 1) % playerSeats.length].playerId;
     }
@@ -270,8 +286,8 @@ function nextRuntimePlayerId(playerSeats: RuntimePlayerSeat[], currentPlayerId: 
 }
 
 function initializeScores(playerSeats: RuntimePlayerSeat[]): RuntimeScoreByPlayerId {
-  var scores: RuntimeScoreByPlayerId = {};
-  for (var index = 0; index < playerSeats.length; index += 1) {
+  let scores: RuntimeScoreByPlayerId = {};
+  for (let index = 0; index < playerSeats.length; index += 1) {
     scores[playerSeats[index].playerId] = 0;
   }
 
@@ -279,7 +295,7 @@ function initializeScores(playerSeats: RuntimePlayerSeat[]): RuntimeScoreByPlaye
 }
 
 function sortPlayerSeats(playerSeats: RuntimePlayerSeat[] | undefined): RuntimePlayerSeat[] {
-  var seats = copyPlayerSeats(playerSeats);
+  let seats = copyPlayerSeats(playerSeats);
   seats.sort(function (left, right) {
     return left.seatIndex - right.seatIndex;
   });
@@ -287,7 +303,7 @@ function sortPlayerSeats(playerSeats: RuntimePlayerSeat[] | undefined): RuntimeP
 }
 
 function findPlayerSeat(playerSeats: RuntimePlayerSeat[], playerId: string): RuntimePlayerSeat | null {
-  for (var index = 0; index < playerSeats.length; index += 1) {
+  for (let index = 0; index < playerSeats.length; index += 1) {
     if (playerSeats[index].playerId === playerId) {
       return playerSeats[index];
     }
@@ -297,9 +313,9 @@ function findPlayerSeat(playerSeats: RuntimePlayerSeat[], playerId: string): Run
 }
 
 function edgeKeyMap(edges: RuntimeEdgeId[] | undefined): { [key: string]: boolean } {
-  var edgeKeys: { [key: string]: boolean } = {};
-  var edgeList = edges || [];
-  for (var index = 0; index < edgeList.length; index += 1) {
+  let edgeKeys: { [key: string]: boolean } = {};
+  let edgeList = edges || [];
+  for (let index = 0; index < edgeList.length; index += 1) {
     edgeKeys[canonicalRuntimeEdgeKey(edgeList[index])] = true;
   }
 
@@ -307,9 +323,9 @@ function edgeKeyMap(edges: RuntimeEdgeId[] | undefined): { [key: string]: boolea
 }
 
 function claimedBoxKeyMap(boxes: RuntimeClaimedBox[] | undefined): { [key: string]: boolean } {
-  var boxKeys: { [key: string]: boolean } = {};
-  var boxList = boxes || [];
-  for (var index = 0; index < boxList.length; index += 1) {
+  let boxKeys: { [key: string]: boolean } = {};
+  let boxList = boxes || [];
+  for (let index = 0; index < boxList.length; index += 1) {
     boxKeys[canonicalRuntimeBoxKey(boxList[index])] = true;
   }
 
@@ -317,10 +333,10 @@ function claimedBoxKeyMap(boxes: RuntimeClaimedBox[] | undefined): { [key: strin
 }
 
 function copyPlayerSeats(playerSeats: RuntimePlayerSeat[] | undefined): RuntimePlayerSeat[] {
-  var seats: RuntimePlayerSeat[] = [];
-  var seatList = playerSeats || [];
-  for (var index = 0; index < seatList.length; index += 1) {
-    var seat = seatList[index];
+  let seats: RuntimePlayerSeat[] = [];
+  let seatList = playerSeats || [];
+  for (let index = 0; index < seatList.length; index += 1) {
+    let seat = seatList[index];
     seats.push({
       playerId: seat.playerId,
       seatIndex: seat.seatIndex,
@@ -334,10 +350,10 @@ function copyPlayerSeats(playerSeats: RuntimePlayerSeat[] | undefined): RuntimeP
   return seats;
 }
 
-function copyEdges(edges: RuntimeEdgeId[] | undefined): RuntimeEdgeId[] {
-  var copiedEdges: RuntimeEdgeId[] = [];
-  var edgeList = edges || [];
-  for (var index = 0; index < edgeList.length; index += 1) {
+export function copyEdges(edges: RuntimeEdgeId[] | undefined): RuntimeEdgeId[] {
+  let copiedEdges: RuntimeEdgeId[] = [];
+  let edgeList = edges || [];
+  for (let index = 0; index < edgeList.length; index += 1) {
     copiedEdges.push(copyEdge(edgeList[index]));
   }
 
@@ -348,10 +364,10 @@ function copyEdge(edge: RuntimeEdgeId): RuntimeEdgeId {
   return { orientation: edge.orientation, row: edge.row, column: edge.column };
 }
 
-function copyClaimedBoxes(boxes: RuntimeClaimedBox[] | undefined): RuntimeClaimedBox[] {
-  var copiedBoxes: RuntimeClaimedBox[] = [];
-  var boxList = boxes || [];
-  for (var index = 0; index < boxList.length; index += 1) {
+export function copyClaimedBoxes(boxes: RuntimeClaimedBox[] | undefined): RuntimeClaimedBox[] {
+  let copiedBoxes: RuntimeClaimedBox[] = [];
+  let boxList = boxes || [];
+  for (let index = 0; index < boxList.length; index += 1) {
     copiedBoxes.push({
       row: boxList[index].row,
       column: boxList[index].column,
@@ -363,18 +379,18 @@ function copyClaimedBoxes(boxes: RuntimeClaimedBox[] | undefined): RuntimeClaime
 }
 
 function copyBoxes(boxes: RuntimeBoxId[]): RuntimeBoxId[] {
-  var copiedBoxes: RuntimeBoxId[] = [];
-  for (var index = 0; index < boxes.length; index += 1) {
+  let copiedBoxes: RuntimeBoxId[] = [];
+  for (let index = 0; index < boxes.length; index += 1) {
     copiedBoxes.push({ row: boxes[index].row, column: boxes[index].column });
   }
 
   return copiedBoxes;
 }
 
-function copyScores(scores: RuntimeScoreByPlayerId | undefined): RuntimeScoreByPlayerId {
-  var copiedScores: RuntimeScoreByPlayerId = {};
-  var playerIds = Object.keys(scores || {});
-  for (var index = 0; index < playerIds.length; index += 1) {
+export function copyScores(scores: RuntimeScoreByPlayerId | undefined): RuntimeScoreByPlayerId {
+  let copiedScores: RuntimeScoreByPlayerId = {};
+  let playerIds = Object.keys(scores || {});
+  for (let index = 0; index < playerIds.length; index += 1) {
     copiedScores[playerIds[index]] = (scores as RuntimeScoreByPlayerId)[playerIds[index]];
   }
 

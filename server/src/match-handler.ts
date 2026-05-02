@@ -1,11 +1,42 @@
-var persistentMatchHandler: nkruntime.MatchHandler<PersistentMatchState> = {
-  matchInit: matchInit,
-  matchJoinAttempt: matchJoinAttempt,
-  matchJoin: matchJoin,
-  matchLeave: matchLeave,
-  matchLoop: matchLoop,
-  matchTerminate: matchTerminate,
-  matchSignal: matchSignal
+import {
+  getRuntimePlayerByNakamaUserId,
+  getSeatForPlayer,
+  persistAcceptedMove,
+  requireLatestSnapshot,
+  updateSeatConnection
+} from "./persistence";
+import { matchLabel, stringField } from "./lobby-rpcs";
+import { applyRuntimeMove } from "./runtime-rules";
+import {
+  OPCODE_GAME_COMPLETED,
+  OPCODE_GAME_SNAPSHOT,
+  OPCODE_MOVE_REJECTED,
+  OPCODE_PLAYER_PRESENCE,
+  OPCODE_SUBMIT_MOVE
+} from "./runtime-types";
+import type {
+  PersistentMatchState,
+  RuntimeConnectionStatus,
+  RuntimeMoveIntent,
+  RuntimeMoveRejectedCode,
+  RuntimeJsonMap
+} from "./runtime-types";
+import {
+  errorToMessage,
+  messageDataToString,
+  parseJsonObject,
+  sendServerMessage,
+  toNumber
+} from "./runtime-json";
+
+export const persistentMatchHandler: nkruntime.MatchHandler<PersistentMatchState> = {
+  matchInit,
+  matchJoinAttempt,
+  matchJoin,
+  matchLeave,
+  matchLoop,
+  matchTerminate,
+  matchSignal
 };
 
 function matchInit(
@@ -14,18 +45,18 @@ function matchInit(
   nk: Nakama,
   params: nkruntime.JsonMap
 ): { state: PersistentMatchState; tickRate: number; label: string } {
-  var gameId = typeof params.gameId === "string" ? params.gameId : "";
+  const gameId = typeof params.gameId === "string" ? params.gameId : "";
   if (!gameId) {
-    throw makeNakamaError("gameId match parameter is required.", nkruntime.Codes.INVALID_ARGUMENT);
+    throw { message: "gameId match parameter is required.", code: nkruntime.Codes.INVALID_ARGUMENT };
   }
 
-  var snapshot = requireLatestSnapshot(nk, gameId);
+  const snapshot = requireLatestSnapshot(nk, gameId);
   logger.info("initialized match for durable game %s at snapshot version %s", gameId, snapshot.version);
 
   return {
     state: {
-      gameId: gameId,
-      snapshot: snapshot
+      gameId,
+      snapshot
     },
     tickRate: 1,
     label: matchLabel(gameId)
@@ -41,17 +72,17 @@ function matchJoinAttempt(
   state: PersistentMatchState,
   presence: nkruntime.Presence
 ): { state: PersistentMatchState; accept: boolean; rejectMessage?: string } {
-  var player = getRuntimePlayerByNakamaUserId(nk, presence.userId);
+  const player = getRuntimePlayerByNakamaUserId(nk, presence.userId);
   if (!player) {
-    return { state: state, accept: false, rejectMessage: "Player is not registered." };
+    return { state, accept: false, rejectMessage: "Player is not registered." };
   }
 
-  var seat = getSeatForPlayer(nk, state.gameId, player.id);
+  const seat = getSeatForPlayer(nk, state.gameId, player.id);
   if (!seat) {
-    return { state: state, accept: false, rejectMessage: "Player is not seated in this game." };
+    return { state, accept: false, rejectMessage: "Player is not seated in this game." };
   }
 
-  return { state: state, accept: true };
+  return { state, accept: true };
 }
 
 function matchJoin(
@@ -63,9 +94,9 @@ function matchJoin(
   state: PersistentMatchState,
   presences: nkruntime.Presence[]
 ): { state: PersistentMatchState } {
-  var latestSnapshot = requireLatestSnapshot(nk, state.gameId);
-  for (var index = 0; index < presences.length; index += 1) {
-    var player = getRuntimePlayerByNakamaUserId(nk, presences[index].userId);
+  let latestSnapshot = requireLatestSnapshot(nk, state.gameId);
+  for (let index = 0; index < presences.length; index += 1) {
+    const player = getRuntimePlayerByNakamaUserId(nk, presences[index].userId);
     if (!player) {
       continue;
     }
@@ -81,14 +112,14 @@ function matchJoin(
         snapshot: latestSnapshot,
         reason: "joined"
       },
-      [presences[index]]
+      null
     );
     broadcastPresence(dispatcher, state.gameId, player.id, "connected");
     logger.info("player %s connected to durable game %s", player.id, state.gameId);
   }
 
   state.snapshot = latestSnapshot;
-  return { state: state };
+  return { state };
 }
 
 function matchLeave(
@@ -100,8 +131,8 @@ function matchLeave(
   state: PersistentMatchState,
   presences: nkruntime.Presence[]
 ): { state: PersistentMatchState } {
-  for (var index = 0; index < presences.length; index += 1) {
-    var player = getRuntimePlayerByNakamaUserId(nk, presences[index].userId);
+  for (let index = 0; index < presences.length; index += 1) {
+    const player = getRuntimePlayerByNakamaUserId(nk, presences[index].userId);
     if (!player) {
       continue;
     }
@@ -112,7 +143,7 @@ function matchLeave(
   }
 
   state.snapshot = requireLatestSnapshot(nk, state.gameId);
-  return { state: state };
+  return { state };
 }
 
 function matchLoop(
@@ -124,8 +155,8 @@ function matchLoop(
   state: PersistentMatchState,
   messages: nkruntime.MatchMessage[]
 ): { state: PersistentMatchState } {
-  for (var index = 0; index < messages.length; index += 1) {
-    var message = messages[index];
+  for (let index = 0; index < messages.length; index += 1) {
+    const message = messages[index];
     if (message.opCode !== OPCODE_SUBMIT_MOVE) {
       continue;
     }
@@ -133,7 +164,7 @@ function matchLoop(
     state = handleSubmitMoveMessage(logger, nk, dispatcher, state, message);
   }
 
-  return { state: state };
+  return { state };
 }
 
 function matchTerminate(
@@ -146,7 +177,7 @@ function matchTerminate(
   graceSeconds: number
 ): { state: PersistentMatchState } {
   logger.info("terminating match for durable game %s with grace %s", state.gameId, graceSeconds);
-  return { state: state };
+  return { state };
 }
 
 function matchSignal(
@@ -158,7 +189,7 @@ function matchSignal(
   state: PersistentMatchState,
   data: string
 ): { state: PersistentMatchState; data?: string } {
-  return { state: state, data: data };
+  return { state, data };
 }
 
 function handleSubmitMoveMessage(
@@ -168,13 +199,13 @@ function handleSubmitMoveMessage(
   state: PersistentMatchState,
   message: nkruntime.MatchMessage
 ): PersistentMatchState {
-  var parsed = parseSubmitMoveMessage(message);
+  const parsed = parseSubmitMoveMessage(message);
   if (!parsed.ok) {
     rejectMove(dispatcher, state.gameId, "", "invalid_message", parsed.reason, state.snapshot.version, [message.sender]);
     return state;
   }
 
-  var intent = parsed.intent;
+  const intent = parsed.intent;
   if (intent.gameId !== state.gameId) {
     rejectMove(
       dispatcher,
@@ -188,7 +219,7 @@ function handleSubmitMoveMessage(
     return state;
   }
 
-  var senderPlayer = getRuntimePlayerByNakamaUserId(nk, message.sender.userId);
+  const senderPlayer = getRuntimePlayerByNakamaUserId(nk, message.sender.userId);
   if (!senderPlayer || senderPlayer.id !== intent.playerId) {
     rejectMove(
       dispatcher,
@@ -202,8 +233,8 @@ function handleSubmitMoveMessage(
     return state;
   }
 
-  var latestSnapshot = requireLatestSnapshot(nk, state.gameId);
-  var result = applyRuntimeMove(latestSnapshot, intent, new Date().toISOString());
+  const latestSnapshot = requireLatestSnapshot(nk, state.gameId);
+  const result = applyRuntimeMove(latestSnapshot, intent, new Date().toISOString());
 
   if (result.status === "rejected") {
     rejectMove(
@@ -274,26 +305,26 @@ function handleSubmitMoveMessage(
 function parseSubmitMoveMessage(
   message: nkruntime.MatchMessage
 ): { ok: true; intent: RuntimeMoveIntent } | { ok: false; reason: string } {
-  var parsed = parseJsonObject(messageDataToString(message.data));
+  const parsed = parseJsonObject(messageDataToString(message.data));
   if (!parsed.ok) {
     return { ok: false, reason: parsed.message };
   }
 
-  var moveValue = parsed.value.move && typeof parsed.value.move === "object"
-    ? parsed.value.move as RuntimeSqlRow
+  const moveValue = parsed.value.move && typeof parsed.value.move === "object"
+    ? parsed.value.move as RuntimeJsonMap
     : parsed.value;
-  var gameId = stringField(moveValue, "gameId");
-  var playerId = stringField(moveValue, "playerId");
-  var edgeValue = moveValue.edge && typeof moveValue.edge === "object" ? moveValue.edge as RuntimeSqlRow : null;
-  var knownVersion = toNumber(moveValue.knownVersion);
+  const gameId = stringField(moveValue, "gameId");
+  const playerId = stringField(moveValue, "playerId");
+  const edgeValue = moveValue.edge && typeof moveValue.edge === "object" ? moveValue.edge as RuntimeJsonMap : null;
+  const knownVersion = toNumber(moveValue.knownVersion);
 
   if (!gameId || !playerId || !edgeValue || !isFinite(knownVersion)) {
     return { ok: false, reason: "Move intent is missing required fields." };
   }
 
-  var orientation = stringField(edgeValue, "orientation");
-  var row = toNumber(edgeValue.row);
-  var column = toNumber(edgeValue.column);
+  const orientation = stringField(edgeValue, "orientation");
+  const row = toNumber(edgeValue.row);
+  const column = toNumber(edgeValue.column);
 
   if ((orientation !== "horizontal" && orientation !== "vertical") || !isFinite(row) || !isFinite(column)) {
     return { ok: false, reason: "Move intent edge is invalid." };
@@ -302,14 +333,14 @@ function parseSubmitMoveMessage(
   return {
     ok: true,
     intent: {
-      gameId: gameId,
-      playerId: playerId,
+      gameId,
+      playerId,
       edge: {
-        orientation: orientation,
-        row: row,
-        column: column
+        orientation,
+        row,
+        column
       },
-      knownVersion: knownVersion
+      knownVersion
     }
   };
 }
@@ -328,11 +359,11 @@ function rejectMove(
     OPCODE_MOVE_REJECTED,
     {
       type: "move_rejected",
-      gameId: gameId,
-      playerId: playerId,
-      code: code,
-      reason: reason,
-      currentVersion: currentVersion
+      gameId,
+      playerId,
+      code,
+      reason,
+      currentVersion
     },
     presences
   );
@@ -349,9 +380,9 @@ function broadcastPresence(
     OPCODE_PLAYER_PRESENCE,
     {
       type: "player_presence",
-      gameId: gameId,
-      playerId: playerId,
-      connectionStatus: connectionStatus
+      gameId,
+      playerId,
+      connectionStatus
     },
     null
   );

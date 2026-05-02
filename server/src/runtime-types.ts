@@ -1,24 +1,28 @@
-var MATCH_MODULE_NAME = "dots_and_boxes";
-var DEFAULT_DOT_ROWS = 5;
-var DEFAULT_DOT_COLUMNS = 5;
-var MAX_V1_PLAYERS = 2;
+export const MATCH_MODULE_NAME = "dots_and_boxes";
+export const DEFAULT_DOT_ROWS = 5;
+export const DEFAULT_DOT_COLUMNS = 5;
+export const MAX_V1_PLAYERS = 2;
 
-var RPC_CREATE_GAME = "create_game";
-var RPC_LIST_GAMES = "list_games";
-var RPC_JOIN_GAME = "join_game";
-var RPC_REJOIN_GAME = "rejoin_game";
+export const RPC_CREATE_GAME = "create_game";
+export const RPC_LIST_GAMES = "list_games";
+export const RPC_JOIN_GAME = "join_game";
+export const RPC_REJOIN_GAME = "rejoin_game";
 
-var OPCODE_SUBMIT_MOVE = 2;
-var OPCODE_GAME_SNAPSHOT = 101;
-var OPCODE_MOVE_REJECTED = 102;
-var OPCODE_PLAYER_PRESENCE = 103;
-var OPCODE_GAME_COMPLETED = 104;
+export const OPCODE_SUBMIT_MOVE = 2;
+export const OPCODE_GAME_SNAPSHOT = 101;
+export const OPCODE_MOVE_REJECTED = 102;
+export const OPCODE_PLAYER_PRESENCE = 103;
+export const OPCODE_GAME_COMPLETED = 104;
 
-type RuntimeSqlRow = { [column: string]: unknown };
-type RuntimeGameStatus = "waiting" | "active" | "completed";
-type RuntimeEdgeOrientation = "horizontal" | "vertical";
-type RuntimeConnectionStatus = "connected" | "disconnected";
-type RuntimeMoveRejectedCode =
+export const SYSTEM_USER_ID = "00000000-0000-0000-0000-000000000000";
+export const PLAYER_COLLECTION = "dots_players";
+export const GAME_COLLECTION = "dots_games";
+
+export type RuntimeJsonMap = { [key: string]: unknown };
+export type RuntimeGameStatus = "waiting" | "active" | "completed";
+export type RuntimeEdgeOrientation = "horizontal" | "vertical";
+export type RuntimeConnectionStatus = "connected" | "disconnected";
+export type RuntimeMoveRejectedCode =
   | "game_not_found"
   | "game_not_active"
   | "player_not_seated"
@@ -30,12 +34,12 @@ type RuntimeMoveRejectedCode =
   | "invalid_message"
   | "internal_error";
 
-interface RuntimeGridDimensions {
+export interface RuntimeGridDimensions {
   dotRows: number;
   dotColumns: number;
 }
 
-interface RuntimePlayerRecord {
+export interface RuntimePlayerRecord {
   id: string;
   displayName: string;
   nakamaUserId: string;
@@ -43,7 +47,7 @@ interface RuntimePlayerRecord {
   lastSeenAt: string;
 }
 
-interface RuntimePlayerSeat {
+export interface RuntimePlayerSeat {
   playerId: string;
   seatIndex: number;
   displayName: string;
@@ -52,29 +56,29 @@ interface RuntimePlayerSeat {
   lastSeenAt?: string;
 }
 
-interface RuntimeEdgeId {
+export interface RuntimeEdgeId {
   orientation: RuntimeEdgeOrientation;
   row: number;
   column: number;
 }
 
-interface RuntimeBoxId {
+export interface RuntimeBoxId {
   row: number;
   column: number;
 }
 
-interface RuntimeClaimedBox extends RuntimeBoxId {
+export interface RuntimeClaimedBox extends RuntimeBoxId {
   claimedByPlayerId: string;
 }
 
-interface RuntimeMoveIntent {
+export interface RuntimeMoveIntent {
   gameId: string;
   playerId: string;
   edge: RuntimeEdgeId;
   knownVersion: number;
 }
 
-interface RuntimeAcceptedMove {
+export interface RuntimeAcceptedMove {
   gameId: string;
   sequence: number;
   playerId: string;
@@ -83,7 +87,7 @@ interface RuntimeAcceptedMove {
   createdAt: string;
 }
 
-interface RuntimeGameResult {
+export interface RuntimeGameResult {
   winnerPlayerId?: string;
   draw: boolean;
   finalScores: RuntimeScoreByPlayerId;
@@ -91,11 +95,11 @@ interface RuntimeGameResult {
   completedAt: string;
 }
 
-interface RuntimeScoreByPlayerId {
+export interface RuntimeScoreByPlayerId {
   [playerId: string]: number;
 }
 
-interface RuntimeGameSnapshot {
+export interface RuntimeGameSnapshot {
   gameId: string;
   grid: RuntimeGridDimensions;
   status: RuntimeGameStatus;
@@ -112,7 +116,7 @@ interface RuntimeGameSnapshot {
   completedAt?: string;
 }
 
-interface RuntimeMoveAcceptedResult {
+export interface RuntimeMoveAcceptedResult {
   status: "accepted";
   snapshot: RuntimeGameSnapshot;
   move: RuntimeAcceptedMove;
@@ -120,16 +124,45 @@ interface RuntimeMoveAcceptedResult {
   gameResult?: RuntimeGameResult;
 }
 
-interface RuntimeMoveRejectedResult {
+export interface RuntimeMoveRejectedResult {
   status: "rejected";
   code: RuntimeMoveRejectedCode;
   reason: string;
   snapshotVersion: number;
 }
 
-type RuntimeApplyMoveResult = RuntimeMoveAcceptedResult | RuntimeMoveRejectedResult;
+export type RuntimeApplyMoveResult = RuntimeMoveAcceptedResult | RuntimeMoveRejectedResult;
 
-interface PersistentMatchState extends nkruntime.MatchState {
+export interface PersistentMatchState extends nkruntime.MatchState {
   gameId: string;
   snapshot: RuntimeGameSnapshot;
+}
+
+export interface RuntimePlayerStorageValue {
+  playerId: string;
+  displayName: string;
+  nakamaUserId: string;
+  createdAt: string;
+  lastSeenAt: string;
+}
+
+export interface RuntimeGameStorageValue {
+  gameId: string;
+  status: RuntimeGameStatus;
+  grid: RuntimeGridDimensions;
+  playerSeats: RuntimePlayerSeat[];
+  scores: RuntimeScoreByPlayerId;
+  snapshot: RuntimeGameSnapshot;
+  moves: RuntimeAcceptedMove[];
+  currentMatchId?: string;
+  outcome?: RuntimeGameResult;
+  createdAt: string;
+  updatedAt: string;
+  startedAt?: string;
+  completedAt?: string;
+}
+
+export interface RuntimeGameStorageRecord {
+  value: RuntimeGameStorageValue;
+  version?: string;
 }

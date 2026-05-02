@@ -199,11 +199,48 @@ declare namespace nkruntime {
     registerMatch<State = MatchState>(name: string, functions: MatchHandler<State>): void;
   }
 
-  type SqlExecResult = {
-    rowsAffected: number;
-  };
+  type StoragePermissionRead = 0 | 1 | 2;
+  type StoragePermissionWrite = 0 | 1;
 
-  type SqlQueryResult = Array<{ [column: string]: unknown }>;
+  interface StorageReadRequest {
+    collection: string;
+    key: string;
+    userId: string;
+  }
+
+  interface StorageWriteRequest {
+    collection: string;
+    key: string;
+    userId: string;
+    value: JsonMap;
+    version?: string;
+    permissionRead?: StoragePermissionRead;
+    permissionWrite?: StoragePermissionWrite;
+  }
+
+  interface StorageObject {
+    collection: string;
+    key: string;
+    userId: string;
+    value: JsonMap;
+    version: string;
+    permissionRead: StoragePermissionRead;
+    permissionWrite: StoragePermissionWrite;
+    createTime: number;
+    updateTime: number;
+  }
+
+  interface StorageObjectAck {
+    collection: string;
+    key: string;
+    userId: string;
+    version: string;
+  }
+
+  interface StorageObjectList {
+    objects?: StorageObject[];
+    cursor?: string;
+  }
 
   type Match = {
     matchId: string;
@@ -215,8 +252,9 @@ declare namespace nkruntime {
   };
 
   interface Nakama {
-    sqlExec(sqlQuery: string, args?: unknown[]): SqlExecResult;
-    sqlQuery(sqlQuery: string, args?: unknown[]): SqlQueryResult;
+    storageRead(requests: StorageReadRequest[]): StorageObject[];
+    storageWrite(requests: StorageWriteRequest[]): StorageObjectAck[];
+    storageList(userId: string, collection: string, limit?: number, cursor?: string): StorageObjectList;
     matchCreate(module: string, params?: JsonMap): string;
     matchList(
       limit?: number,

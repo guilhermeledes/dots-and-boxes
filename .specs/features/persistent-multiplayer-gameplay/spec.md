@@ -4,7 +4,7 @@
 
 Players need to create or join a durable game, play together in two browser
 windows, and recover state after refresh or server restart. The foundation has
-Nakama, PostgreSQL, shared contracts, and a client shell, but it does not yet
+Nakama, Nakama Storage Engine, shared contracts, and a client shell, but it does not yet
 connect lobby behavior, authoritative realtime gameplay, persistence, or
 reconnect recovery.
 
@@ -16,7 +16,7 @@ for documentation and review without adding a v1 history UI.
 
 - [x] Let browser players authenticate through Nakama challenge sessions and
       map to durable player records.
-- [x] Let players create, list, and join two-player games backed by PostgreSQL.
+- [x] Let players create, list, and join two-player games backed by Nakama Storage Engine.
 - [x] Run authoritative Nakama matches that use runtime-compatible rules logic.
 - [x] Persist accepted moves and snapshots before broadcasting state.
 - [x] Store completed match outcomes with winner or draw details.
@@ -53,7 +53,7 @@ and reconnects.
 1. WHEN a player enters a valid display name THEN the client SHALL authenticate
    with Nakama using a challenge-appropriate session flow.
 2. WHEN a Nakama user authenticates THEN the server SHALL map the Nakama user id
-   to a durable `players` row.
+   to a durable `dots_players` object.
 3. WHEN an existing Nakama user returns THEN the system SHALL reuse the durable
    player record and update last-seen metadata.
 4. WHEN the display name is blank THEN the client SHALL prevent session start
@@ -73,8 +73,8 @@ players can meet in the same match.
 
 **Acceptance Criteria**:
 
-1. WHEN a player creates a game THEN the server SHALL create a durable `games`
-   row, seat the creator in `game_players`, create the initial snapshot, and
+1. WHEN a player creates a game THEN the server SHALL create a durable `dots_games`
+   object, seat the creator, create the initial snapshot, and
    return durable `gameId` plus current Nakama `matchId`.
 2. WHEN a player lists games THEN the server SHALL return joinable waiting
    games with enough summary data for the lobby.
@@ -129,18 +129,18 @@ clients receive them so that restart recovery is credible.
 **Acceptance Criteria**:
 
 1. WHEN a move is accepted THEN the server SHALL persist the move row and the
-   updated latest snapshot in one logical PostgreSQL transaction before
+   updated latest snapshot in one logical Storage Engine write before
    broadcasting.
 2. WHEN a persistence write fails THEN the server SHALL NOT broadcast the move
    as accepted.
 3. WHEN a move completes the game THEN the same transition SHALL update
-   `games`, upsert the final snapshot, and insert one `match_outcomes` row.
+   the `dots_games` document, latest snapshot, and outcome.
 4. WHEN move history is queried by game and sequence THEN accepted moves SHALL
    appear in deterministic order.
 5. WHEN completed outcomes are queried THEN final scores, winner or draw, move
    count, duration, and completion timestamp SHALL be available.
 
-**Independent Test**: After an accepted move, PostgreSQL contains the move and
+**Independent Test**: After an accepted move, Storage Engine contains the move and
 snapshot before clients rely on the broadcast state.
 
 ---
@@ -191,7 +191,7 @@ requirements.
 4. WHEN the player reconnects THEN the server SHALL mark their seat connected
    and broadcast player presence.
 5. WHEN Nakama restarts during an active game THEN the runtime SHALL recover
-   the game from PostgreSQL snapshot state and let seated players rejoin.
+   the game from Storage Engine snapshot state and let seated players rejoin.
 6. WHEN a player is disconnected for a long period THEN v1 SHALL keep the game
    waiting rather than applying timeout or forfeit behavior.
 
@@ -224,12 +224,12 @@ same active game with the latest persisted snapshot.
 
 | Requirement ID | Story | Requirement | Phase | Status |
 | --- | --- | --- | --- | --- |
-| PMG-01 | Challenge Player Session | Authenticate browser players through Nakama sessions and map them to `players`. | Tasks | Implemented |
-| PMG-02 | Durable Lobby Flow | Create, list, and join two-player games using durable PostgreSQL `game_id`. | Tasks | Implemented |
+| PMG-01 | Challenge Player Session | Authenticate browser players through Nakama sessions and map them to `dots_players`. | Tasks | Implemented |
+| PMG-02 | Durable Lobby Flow | Create, list, and join two-player games using durable Storage Engine `gameId`. | Tasks | Implemented |
 | PMG-03 | Durable Lobby Flow | Start or rejoin an authoritative Nakama match for a durable game. | Tasks | Implemented |
 | PMG-04 | Authoritative Realtime Moves | Submit move intents as realtime messages; clients never decide authoritative state. | Tasks | Implemented |
-| PMG-05 | Persisted Move Commit | Persist each accepted move and updated snapshot in one logical database transaction before broadcast. | Tasks | Implemented |
-| PMG-06 | Persisted Move Commit | Insert completed match outcomes with winner or draw, final scores, move count, and duration. | Tasks | Implemented |
+| PMG-05 | Persisted Move Commit | Persist each accepted move and updated snapshot in one version-checked Storage Engine write before broadcast. | Tasks | Implemented |
+| PMG-06 | Persisted Move Commit | Store completed match outcomes with winner or draw, final scores, move count, and duration. | Tasks | Implemented |
 | PMG-07 | Authoritative Realtime Moves | Broadcast snapshots, move rejections, player presence, and completion messages. | Tasks | Implemented |
 | PMG-08 | Browser Board Experience | Render lobby, board, lines, boxes, scores, turn state, rejection feedback, and final result. | Tasks | Implemented |
 | PMG-09 | Reconnect and Restart Recovery | Store browser session/game context and restore the player seat after refresh or reconnect. | Tasks | Implemented |
@@ -255,12 +255,12 @@ same active game with the latest persisted snapshot.
 
 ## Success Criteria
 
-- [ ] Two browser windows can create or join the same game, play legal moves,
+- [x] Two browser windows can create or join the same game, play legal moves,
       see synchronized snapshots, and finish a match.
-- [ ] A refreshed browser restores the same seat and latest snapshot.
+- [x] A refreshed browser restores the same seat and latest snapshot.
 - [x] After Nakama restart, an in-progress game resumes from the persisted
       snapshot.
-- [ ] Completed match outcomes are stored in PostgreSQL and documented, without
+- [x] Completed match outcomes are stored in Storage Engine and documented, without
       adding a v1 match history UI.
 - [x] `pnpm build`, `pnpm test`, `pnpm lint`, and
       `docker compose -f infra/docker-compose.yml config` pass.

@@ -2,7 +2,7 @@
 
 **Spec**: `.specs/features/persistent-multiplayer-gameplay/spec.md`
 **Design source**: `.specs/project/TECHNICAL_DESIGN.md`
-**Status**: Implemented; final manual verification pending
+**Status**: Complete
 
 ---
 
@@ -108,7 +108,7 @@ runtime APIs.
 
 - [x] Official Nakama `3.38.0` TypeScript runtime APIs are verified before use.
 - [x] Build output is compatible with Nakama runtime loading in Docker Compose.
-- [x] Runtime typings include RPC registration, match handlers, SQL helpers,
+- [x] Runtime typings include RPC registration, match handlers, Storage Engine helpers,
       logger, dispatcher, and presence shapes needed by later tasks.
 - [x] Server build and lint pass.
 
@@ -156,7 +156,7 @@ Nakama realtime opcodes.
 player lookup by Nakama user id.
 **Where**: `server/src/**`
 **Depends on**: T1, T2, core game engine complete
-**Reuses**: `players` table and shared player contracts.
+**Reuses**: `dots_players` collection and shared player contracts.
 **Requirement**: PMG-01, PMG-09
 
 **Tools**:
@@ -183,7 +183,7 @@ player lookup by Nakama user id.
 discovery, seating, and rejoin context.
 **Where**: `server/src/**`
 **Depends on**: T3
-**Reuses**: `games`, `game_players`, `game_snapshots`, shared lobby DTOs,
+**Reuses**: `dots_games`, shared lobby DTOs,
 `createInitialSnapshot`.
 **Requirement**: PMG-01, PMG-02, PMG-03, PMG-09
 
@@ -217,7 +217,7 @@ discovery, seating, and rejoin context.
 presence, and reconnect presence updates.
 **Where**: `server/src/**`
 **Depends on**: T4
-**Reuses**: shared realtime messages, `game_snapshots`, `game_players`.
+**Reuses**: shared realtime messages and the `dots_games` game document.
 **Requirement**: PMG-03, PMG-07, PMG-09, PMG-10
 
 **Tools**:
@@ -245,7 +245,7 @@ presence, and reconnect presence updates.
 broadcast, and store completed outcomes.
 **Where**: `server/src/**`, `db/README.md` only if behavior differs
 **Depends on**: T5
-**Reuses**: `applyMove`, `moves`, `game_snapshots`, `match_outcomes`, shared
+**Reuses**: `applyMove`, `dots_games.moves`, `dots_games.snapshot`, `dots_games.outcome`, shared
 realtime messages.
 **Requirement**: PMG-04, PMG-05, PMG-06, PMG-07
 
@@ -261,8 +261,8 @@ realtime messages.
 - [x] Rule rejections do not mutate persisted state.
 - [x] Accepted moves insert one move row and upsert the updated snapshot in one
       logical transaction before broadcast.
-- [x] Completed games update `games`, upsert final snapshot, and insert one
-      `match_outcomes` row.
+- [x] Completed games update the `dots_games` document with final snapshot and
+      outcome.
 - [x] Broadcasts include `game_snapshot`, `move_rejected`, `player_presence`,
       and `game_completed` as appropriate.
 
@@ -381,10 +381,10 @@ PMG-08, PMG-09, PMG-10
 
 - [x] `pnpm build`, `pnpm test`, and `pnpm lint` pass.
 - [x] Docker Compose config validates.
-- [ ] Two browser windows can create/join/play/finish a game.
-- [x] Accepted moves create `moves` and `game_snapshots` rows before clients
-      rely on broadcast state.
-- [ ] Completed games create one `match_outcomes` row.
+- [x] Two browser windows can create/join/play/finish a game.
+- [x] Accepted moves update `dots_games.moves` and `dots_games.snapshot`
+      before clients rely on broadcast state.
+- [x] Completed games store one `dots_games.outcome` value.
 - [x] Nakama restart recovery restores an in-progress game by durable
       `gameId`.
 
@@ -428,7 +428,7 @@ DB persistence check, Nakama restart recovery.
 | T7 | Client service/storage | none | client build | OK |
 | T8 | Lobby UI | none | client build | OK |
 | T9 | Board interaction | manual | client build, root build | OK |
-| T10 | Integrated workflow | manual/integration | full gates | Partial: automated gates, SDK realtime smoke, DB move/snapshot smoke, restart recovery, and client bootstrap passed; browser UX and completed outcome remain |
+| T10 | Integrated workflow | manual/integration | full gates | Complete: automated gates, SDK realtime smoke, DB move/snapshot smoke, restart recovery, client bootstrap, two-browser completion flow, and completed outcome pass |
 
 ### Requirement Coverage
 

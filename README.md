@@ -5,10 +5,11 @@
 This repository implements the challenge with **Nakama** as the
 authoritative game server instead of a custom Socket.IO server. Nakama handles
 player sessions, lobby RPCs, authoritative match communication, and
-PostgreSQL-backed durable persistence through explicit SQL migrations. The
-browser client uses React + Vite and the Nakama JavaScript client SDK. The
-implementation is a `pnpm` workspace monorepo using root domain folders for
-`client/`, `server/`, `shared/`, `db/`, and `infra/`.
+durable game persistence through Nakama Storage Engine collections backed by
+Nakama's PostgreSQL database. The browser client uses React + Vite and the
+Nakama JavaScript client SDK. The implementation is a `pnpm` workspace monorepo
+using root domain folders for `client/`, `server/`, `shared/`, `db/`, and
+`infra/`.
 
 The project technical design is tracked in
 `.specs/project/TECHNICAL_DESIGN.md`.
@@ -20,13 +21,14 @@ Implemented:
 - `client/`: React + Vite + TypeScript browser app on port `5173`, with
   display-name login, lobby controls, local session/game recovery context, and
   a playable board UI backed by server snapshots.
-- `server/`: TypeScript Nakama runtime with lobby RPCs, authoritative match
-  lifecycle, presence updates, move validation, persisted snapshots, move
-  history, and completed match outcomes.
+- `server/`: modern TypeScript Nakama runtime bundled to one compatible
+  JavaScript module, with lobby RPCs, authoritative match lifecycle, presence
+  updates, move validation, Storage Engine snapshots, move history, and
+  completed match outcomes.
 - `shared/`: shared game, player, move, snapshot, lobby, realtime message, and
   deterministic rules-engine contracts.
-- `db/`: PostgreSQL migration for players, games, seats, moves, snapshots, and
-  match outcomes.
+- `db/`: historical SQL schema notes; app state now uses Nakama Storage Engine
+  while PostgreSQL remains Nakama's backing database.
 - `infra/`: Docker Compose stack for PostgreSQL, Nakama, and client dev.
 
 Verified in this workspace:
@@ -36,19 +38,17 @@ Verified in this workspace:
 - `pnpm lint`
 - `docker compose -f infra/docker-compose.yml config`
 - `pnpm --filter shared test` with 17 rules-engine tests
-- Isolated Docker bootstrap on alternate ports: PostgreSQL migration,
-  Nakama health, and Vite client HTTP response.
+- Isolated Docker bootstrap on alternate ports: Nakama health and Vite client
+  HTTP response.
 - SDK smoke flow: authenticate two players, create/list/join/rejoin one game,
   join one realtime match, submit one accepted move, and verify persisted
-  `moves` and `game_snapshots` rows.
+  Storage Engine game state.
 - Nakama restart recovery smoke: recreate the Nakama container and rejoin the
   same active game from the latest persisted snapshot.
-
-Manual checks still recommended before submission:
-
-- Exercise the full flow through two actual browser windows, not only the SDK
-  smoke script.
-- Play a game to completion and inspect `match_outcomes`.
+- Two-browser Playwright flow: two isolated browser contexts create, join, play
+  all 40 edges, synchronize after every accepted move, and show completion UI.
+- Completed outcome smoke: a fresh completed game stores final scores, move
+  count, duration, and outcome in its Storage Engine game document.
 
 ## Local Development
 
@@ -99,18 +99,22 @@ Start the local stack after building the server runtime:
 pnpm dev:full
 ```
 
+If PostgreSQL logs `Skipping initialization`, Docker is reusing an existing
+local Nakama database volume. The application no longer relies on custom
+PostgreSQL init migrations; game state is stored through Nakama Storage Engine.
+
 Local service ports:
 
 | Service | Port | Purpose |
 | --- | --- | --- |
 | Vite client | `5173` | Browser app |
-| PostgreSQL | `5432` | Nakama and challenge persistence database |
+| PostgreSQL | `5432` | Nakama backing database |
 | Nakama HTTP/WebSocket | `7350` | Client API and realtime transport |
 | Nakama console | `7351` | Local Nakama admin console |
 
-The default local database settings are in `infra/.env.example`. The initial
-challenge schema is applied from `db/migrations/` when PostgreSQL initializes a
-fresh data volume.
+The default local database settings are in `infra/.env.example`. Nakama manages
+its own PostgreSQL schema on startup; challenge game data is stored in Nakama
+Storage Engine collections.
 
 If one of the default host ports is already in use, override `CLIENT_PORT`,
 `POSTGRES_PORT`, `NAKAMA_HTTP_PORT`, or `NAKAMA_CONSOLE_PORT` in a local env
@@ -122,7 +126,7 @@ file and pass it with `--env-file`.
 client/  React + Vite browser client
 server/  Nakama TypeScript runtime module
 shared/  TypeScript contracts shared by client and server
-db/      PostgreSQL migrations and schema notes
+db/      Historical schema notes and Storage Engine persistence notes
 infra/   Docker Compose and local environment examples
 ```
 
@@ -130,9 +134,9 @@ infra/   Docker Compose and local environment examples
 
 The browser authenticates with Nakama using a challenge-friendly device
 session, then calls lobby RPCs to create, list, join, or rejoin durable games.
-RPC responses always distinguish the stable PostgreSQL `gameId` from the
-current Nakama `matchId`, because a match can be recreated after a runtime
-restart while the durable game remains the same.
+RPC responses always distinguish the stable durable `gameId` from the current
+Nakama `matchId`, because a match can be recreated after a runtime restart
+while the durable game remains the same.
 
 During play, the client renders the latest `GameSnapshot` and sends
 `submit_move` intents with the edge and known snapshot version. The client does
@@ -145,16 +149,15 @@ React client
   -> Nakama auth and lobby RPCs
   -> Nakama authoritative match messages
   -> runtime validation and persistence
-  -> PostgreSQL players/games/seats/moves/snapshots/outcomes
+  -> Nakama Storage Engine dots_players/dots_games objects
   -> broadcast snapshot/rejection/presence/completion messages
 ```
 
 The shared package contains the tested pure rules engine used for deterministic
 rules coverage. The Nakama runtime currently mirrors that rules logic in
-`server/src/runtime-rules.ts` because the local Nakama TypeScript build emits a
-single global ES5 runtime file with `module: "None"`. That trade-off keeps the
-Docker-loaded runtime compatible with Nakama while preserving the tested shared
-rules API for review and future bundling work.
+`server/src/runtime-rules.ts`. The server source uses module-based TypeScript
+and Rollup bundles it into one ES5-compatible `server/dist/index.js` file that
+Nakama loads from Docker.
 
 ## Runtime Contracts
 
@@ -180,29 +183,25 @@ Realtime opcodes are exported from `shared/src/realtime.ts`:
 
 ## Persistence Model
 
-PostgreSQL stores the durable game model:
+Nakama Storage Engine stores the durable game model:
 
-| Table | Purpose |
+| Collection | Purpose |
 | --- | --- |
-| `players` | Durable player row keyed by Nakama user id, with display name and last-seen metadata. |
-| `games` | Match lifecycle, grid dimensions, current turn, replaceable current match id, winner/draw state, move count, and timestamps. |
-| `game_players` | Ordered seats, per-player score, connection flag, join time, and last-seen time. |
-| `moves` | Append-only accepted move history with sequence, player, edge, and completed box count. |
-| `game_snapshots` | Latest full JSON snapshot per game for restart recovery. |
-| `match_outcomes` | Completed result with winner or draw, final scores, move count, duration, and completion time. |
+| `dots_players` | Server-owned player metadata keyed by Nakama user id, with display name and last-seen metadata. |
+| `dots_games` | One server-owned game document per durable game, containing lifecycle status, grid, seats, scores, current match id, latest snapshot, accepted move history, outcome, and timestamps. |
 
-Accepted moves are written before realtime broadcasts. A completed move updates
-`games`, writes the latest snapshot, and inserts a `match_outcomes` row in the
-same logical persistence path.
+Accepted moves are written to the `dots_games` document before realtime
+broadcasts. A completed move updates the same document with the final snapshot,
+move history, and outcome before `game_completed` is broadcast.
 
 ## Reconnect And Recovery
 
 The client stores the Nakama session token, refresh token, durable `gameId`,
 current `matchId`, player id, display name, and device id in `localStorage`.
 On refresh, it restores or refreshes the session, calls `rejoin_game`, joins the
-current match, and renders the latest persisted snapshot. On Nakama startup,
-non-completed games clear stale match ids so the next rejoin creates a fresh
-authoritative match from the durable snapshot.
+current match, and renders the latest persisted snapshot. If a match id is
+stale after restart, the next lobby/rejoin call creates a fresh authoritative
+match for the durable game document.
 
 Disconnection handling is reconnect-first in v1. The server marks seats as
 disconnected on match leave and connected again on join, but it does not apply
@@ -212,24 +211,23 @@ timeouts or forfeits.
 
 For 10,000 concurrent players, I would keep Nakama authoritative match
 ownership but run it as a cluster, put static Vite assets behind a CDN, and
-keep WebSocket traffic origin-bound to Nakama. PostgreSQL pressure would come
-from per-move writes and lobby queries; the current indexes cover status,
-player/game lookup, move sequence, and outcome history, while a production
-version would add metrics, connection limits, and likely separate read paths
-for history or analytics.
+keep WebSocket traffic origin-bound to Nakama. Persistence pressure would come
+from per-move Storage Engine writes and lobby listing; a production version
+would add metrics, connection limits, and likely Storage Search or separate read
+paths for history or analytics.
 
-Spectator mode can reuse persisted move history for replay and join the live
-Nakama match for current snapshots. A future replay UI would query `moves` by
-`game_id, sequence` and reconstruct state from the initial snapshot plus move
-log.
+Spectator mode can reuse the persisted move history inside each `dots_games`
+document for replay and join the live Nakama match for current snapshots. A
+future replay UI would read the game document's ordered move list and
+reconstruct state from the initial snapshot plus move log.
 
 ## What I Would Do Differently With More Time
 
-- Bundle the Nakama runtime so it can import the shared rules engine directly
-  instead of mirroring runtime-compatible rules code.
+- Bundle the shared rules engine directly into the Nakama runtime instead of
+  mirroring runtime-compatible rules code.
 - Add automated integration tests against a disposable PostgreSQL/Nakama stack.
-- Add a small match-history or replay screen backed by `moves` and
-  `match_outcomes`.
+- Add a small match-history or replay screen backed by `dots_games` move
+  history and outcomes.
 - Add reconnect timeout and forfeit policy decisions after reviewing product
   expectations.
 - Add structured runtime logging and metrics around RPCs, move commits, and

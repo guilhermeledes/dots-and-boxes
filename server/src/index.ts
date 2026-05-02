@@ -1,6 +1,14 @@
-var InitModule: InitModule = function (_ctx, logger, nk, initializer) {
-  nk.sqlExec("UPDATE games SET current_match_id = NULL WHERE status <> 'completed'");
+import { rpcCreateGame, rpcJoinGame, rpcListGames, rpcRejoinGame } from "./lobby-rpcs";
+import { persistentMatchHandler } from "./match-handler";
+import {
+  MATCH_MODULE_NAME,
+  RPC_CREATE_GAME,
+  RPC_JOIN_GAME,
+  RPC_LIST_GAMES,
+  RPC_REJOIN_GAME
+} from "./runtime-types";
 
+const InitModule: InitModule = function (_ctx, logger, _nk, initializer) {
   initializer.registerRpc(RPC_CREATE_GAME, rpcCreateGame);
   initializer.registerRpc(RPC_LIST_GAMES, rpcListGames);
   initializer.registerRpc(RPC_JOIN_GAME, rpcJoinGame);
@@ -12,3 +20,7 @@ var InitModule: InitModule = function (_ctx, logger, nk, initializer) {
     rpcs: [RPC_CREATE_GAME, RPC_LIST_GAMES, RPC_JOIN_GAME, RPC_REJOIN_GAME]
   });
 };
+
+// Keep the global runtime entrypoint visible after Rollup tree-shaking.
+const initModuleRef: InitModule | undefined = InitModule;
+!initModuleRef && InitModule.bind(null);

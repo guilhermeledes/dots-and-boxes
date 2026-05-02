@@ -1,8 +1,8 @@
 # Technical Design: Arkadium Dots and Boxes
 
-**Status:** Draft  
-**Last updated:** 2026-04-30  
-**Owner:** Project maintainer  
+**Status:** Implemented
+**Last updated:** 2026-05-02
+**Owner:** Project maintainer
 **Related docs:** `README.md`, `.specs/project/PROJECT.md`, `.specs/project/ROADMAP.md`
 
 ## Context
@@ -12,12 +12,12 @@ real-time multiplayer Dots and Boxes game. The evaluation emphasizes system
 design, real-time communication, persistence, restart recovery, and clear
 documentation over visual polish.
 
-The planned stack is React + Vite for the browser client, Nakama for the
+The implemented stack is React + Vite for the browser client, Nakama for the
 authoritative game server and real-time match runtime, TypeScript for shared
-logic and contracts, PostgreSQL for durable persistence through explicit SQL
-migrations, and Docker Compose for local development. The repository is planned
-as a `pnpm` workspace monorepo with root domain folders: `client/`, `server/`,
-`shared/`, `db/`, and `infra/`.
+logic and contracts, Nakama Storage Engine for challenge game persistence
+backed by Nakama's PostgreSQL database, and Docker Compose for local
+development. The repository is a `pnpm` workspace monorepo with root domain
+folders: `client/`, `server/`, `shared/`, `db/`, and `infra/`.
 
 ## Problem Statement and Motivation
 
@@ -30,7 +30,7 @@ or whether a player has won.
 
 The system must also preserve in-progress matches across server restart. This
 requires durable snapshots, move history, player-seat records, and completed
-match outcomes in PostgreSQL.
+match outcomes in Storage Engine objects.
 
 ## Goals
 
@@ -65,8 +65,8 @@ match outcomes in PostgreSQL.
 - Real-time gameplay for a default 5x5 dot grid, forming a 4x4 box grid.
 - Authoritative Nakama match runtime for legal move validation, scoring, bonus
   turns, current turn, and end-of-game resolution.
-- PostgreSQL persistence for players, games, game players, moves, snapshots,
-  and completed outcomes.
+- Nakama Storage Engine persistence for players, games, seats, moves,
+  snapshots, current match ids, and completed outcomes.
 - Reconnect-first disconnect handling using browser-held Nakama session context
   plus persisted game/player records.
 - Automated tests for deterministic server-side rules.
@@ -90,7 +90,7 @@ flowchart LR
   Nakama["Nakama server"]
   Runtime["Authoritative match runtime"]
   Rules["Deterministic rules engine"]
-  DB["PostgreSQL"]
+  DB["Nakama Storage Engine\nPostgreSQL-backed"]
 
   Browser --> SDK
   SDK <-->|Realtime match messages| Nakama
@@ -129,10 +129,11 @@ Responsibilities:
 - Accept move-intent messages from connected players.
 - Validate move legality, turn ownership, duplicate edges, bounds, box
   completion, bonus turns, and game completion.
-- Persist accepted moves and snapshots atomically.
+- Persist accepted moves and snapshots through version-checked Storage Engine
+  writes.
 - Broadcast accepted snapshots, rejections, connection changes, and final
   outcomes.
-- Rehydrate active game state from PostgreSQL when needed after restart.
+- Rehydrate active game state from Storage Engine when needed after restart.
 
 ### Rules Engine
 
@@ -144,16 +145,18 @@ Responsibilities:
   score changes, next turn, and final game status.
 - Remain independently unit-testable outside the Nakama runtime wrapper.
 
-### PostgreSQL Persistence
+### Storage Engine Persistence
 
 Responsibilities:
 
-- Store player/session identities needed by the challenge flow.
-- Store active and completed games.
-- Store player seats per game.
-- Store append-only move history.
-- Store the latest game snapshot for restart recovery.
-- Store completed match outcome for history and future replay/spectator work.
+- Store player/session identities needed by the challenge flow in
+  `dots_players`.
+- Store active and completed games in `dots_games`.
+- Store player seats, append-only move history, latest game snapshot, current
+  replaceable match id, and completed outcome in each game document.
+- Use object versions to reject conflicting writes.
+- Rely on PostgreSQL as Nakama's backing database rather than app-owned SQL
+  tables.
 
 ## State Model
 
@@ -192,84 +195,42 @@ grid, valid box coordinates are 0-3 for rows and 0-3 for columns.
 
 ## Data Model
 
-The implementation uses explicit SQL migrations for PostgreSQL-backed game
-records. Nakama remains responsible for realtime sessions and authoritative
-match runtime behavior, while durable game data preserves the following logical
-records.
+The implementation stores challenge game state in server-owned Nakama Storage
+Engine collections. Nakama remains responsible for realtime sessions and
+authoritative match runtime behavior, while PostgreSQL remains the backing
+database managed by Nakama.
 
-### `players`
+### `dots_players`
 
-Represents a challenge player/session identity.
+Server-owned player metadata keyed by Nakama user id.
 
-- `id`
-- `display_name`
-- `nakama_user_id`
-- `created_at`
-- `last_seen_at`
+- `playerId`
+- `nakamaUserId`
+- `displayName`
+- `createdAt`
+- `lastSeenAt`
 
-### `games`
+### `dots_games`
 
-Represents a match lifecycle.
+One object per durable game, keyed by durable `gameId`.
 
-- `id`
+- `gameId`
 - `status`
-- `grid_width`
-- `grid_height`
-- `current_turn_player_id`
-- `winner_player_id`
-- `draw`
-- `move_count`
-- `started_at`
-- `completed_at`
-- `created_at`
-- `updated_at`
+- `grid`
+- `playerSeats`
+- `scores`
+- `snapshot`
+- `moves`
+- `currentMatchId`
+- `outcome`
+- `createdAt`
+- `updatedAt`
+- `startedAt`
+- `completedAt`
 
-### `game_players`
-
-Represents player seats within a game.
-
-- `game_id`
-- `player_id`
-- `seat_index`
-- `score`
-- `connected`
-- `joined_at`
-- `last_seen_at`
-
-### `moves`
-
-Append-only record of accepted moves.
-
-- `id`
-- `game_id`
-- `sequence`
-- `player_id`
-- `orientation`
-- `row`
-- `column`
-- `completed_box_count`
-- `created_at`
-
-### `game_snapshots`
-
-Latest durable state for restart recovery.
-
-- `game_id`
-- `version`
-- `state_json`
-- `updated_at`
-
-### `match_outcomes`
-
-Completed match summary for history.
-
-- `game_id`
-- `winner_player_id`
-- `draw`
-- `final_scores_json`
-- `move_count`
-- `duration_seconds`
-- `completed_at`
+The `currentMatchId` is replaceable. After Nakama restarts, the lobby/rejoin
+flow creates a fresh authoritative match for the same durable `gameId` and
+updates the game document.
 
 ## Real-Time Message Contract
 
@@ -323,15 +284,15 @@ sequenceDiagram
   participant C as Client
   participant N as Nakama Runtime
   participant R as Rules Engine
-  participant P as PostgreSQL
+  participant P as Storage Engine
 
   C->>N: submit_move(gameId, edge, playerId, version)
   N->>R: validate and apply move
   alt invalid move
     N-->>C: move_rejected(reason, currentVersion)
   else accepted move
-    N->>P: persist move and updated snapshot atomically
-    P-->>N: commit
+    N->>P: version-checked write of game document
+    P-->>N: write ack
     N-->>C: game_snapshot(move_accepted)
     N-->>C: game_completed, if final move ended game
   end
@@ -447,14 +408,14 @@ The v1 local implementation targets correctness over distributed scale.
 For 10,000 concurrent players:
 
 - Use Nakama clustering for real-time connection and match distribution.
-- Keep authoritative match state in memory per active match, with PostgreSQL as
-  durable recovery and history storage.
+- Keep authoritative match state in memory per active match, with Storage
+  Engine as durable recovery and history storage.
 - Partition workload by match id so a single authoritative owner processes a
   match at a time.
 - Keep move payloads small and broadcast compact snapshots or deltas where
   appropriate.
-- Add database indexes for active game lookup, game-player lookup, move history
-  by game and sequence, and match history queries.
+- Add Storage Search/read projections or dedicated indexed read models for
+  active game lookup, move history, and match history queries.
 - Use connection, persistence latency, and match-runtime metrics to identify
   bottlenecks before scaling database write throughput.
 
@@ -491,14 +452,14 @@ append-only moves.
    `shared/`, `db/`, and `infra/`.
 2. Add the React/Vite client, Nakama runtime module structure, shared
    game-state types, and local Docker Compose services.
-3. Define SQL migrations for players, games, game players, moves, snapshots,
-   and outcomes.
+3. Define Storage Engine collections for players, game documents, moves,
+   snapshots, current match ids, and outcomes.
 4. Implement the deterministic rules engine with unit tests.
 5. Implement Nakama lobby/create/join behavior and authoritative match runtime.
 6. Implement atomic accepted-move persistence and restart recovery.
 7. Implement the browser lobby and board UI using server snapshots.
 8. Implement reconnect behavior using stored session and game context.
-9. Complete README architecture, schema, scaling, CDN, disconnect, and future
+9. Complete README architecture, persistence, scaling, CDN, disconnect, and future
    improvement sections.
 10. Run automated tests and manual two-window gameplay/recovery verification.
 

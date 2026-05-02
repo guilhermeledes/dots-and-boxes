@@ -1,9 +1,10 @@
 # Roadmap
 
-**Current milestone:** Final manual verification
-**Status:** Milestones 1-4 implemented; automated gates, SDK realtime smoke,
-database move/snapshot smoke, restart recovery smoke, and client bootstrap
-passed; full two-browser UX and completed-outcome smoke remain manual
+**Current milestone:** Delivery complete
+**Status:** Milestones 1-6 implemented and verified; automated gates, SDK
+realtime smoke, Storage Engine move/snapshot smoke, restart recovery smoke,
+client bootstrap, two-browser completion flow, and completed-outcome
+persistence pass
 
 ---
 
@@ -35,11 +36,12 @@ from documented commands.
 - Configure environment variables for local development.
 - Document setup and run commands.
 
-**Database schema and migrations** - COMPLETE
+**Persistence foundation** - COMPLETE
 
-- Model players, games, game players, moves, and persisted game snapshots.
-- Use explicit SQL migrations for PostgreSQL-backed durable game data.
-- Keep the schema compatible with match history and future spectator support.
+- Model players, games, seats, moves, persisted snapshots, and outcomes.
+- Use Nakama Storage Engine collections for challenge game state.
+- Keep the document model compatible with match history and future spectator
+  support.
 
 **Test foundation** - COMPLETE
 
@@ -127,9 +129,10 @@ completed match history is stored and documented without a v1 history UI.
 
 **Atomic move persistence** - IMPLEMENTED
 
-- Persist each accepted move.
-- Persist the updated game snapshot in the same transaction.
-- Record completed match outcome, final score, move count, and duration.
+- Persist each accepted move inside the `dots_games` Storage Engine object.
+- Persist the updated game snapshot before broadcasting accepted state.
+- Record completed match outcome, final score, move count, and duration in the
+  same game document.
 
 **Reconnect flow** - IMPLEMENTED
 
@@ -139,7 +142,37 @@ completed match history is stored and documented without a v1 history UI.
 
 ---
 
-## Milestone 5: Documentation and delivery
+## Milestone 5: Server runtime and storage modernization
+
+**Goal:** Modernize the Nakama backend source and move app persistence onto
+Nakama Storage Engine.
+
+**Target:** The server runtime is module-based TypeScript bundled to one
+Nakama-compatible ES5 file, with no app-level SQL runtime path.
+
+**Feature plan:**
+`.specs/features/server-runtime-storage-modernization/spec.md`.
+
+### Features
+
+**Modern runtime build** - COMPLETE
+
+- Build the runtime with Rollup from module-based TypeScript.
+- Emit one `server/dist/index.js` file that exposes global `InitModule`.
+- Keep source code on `const`/`let` and imports/exports while preserving Nakama
+  JavaScript runtime compatibility.
+
+**Storage Engine persistence** - COMPLETE
+
+- Store player metadata in `dots_players`.
+- Store active games, seats, snapshots, moves, current match ids, and outcomes
+  in `dots_games`.
+- Recreate replaceable Nakama match ids after restart while retaining durable
+  `gameId` recovery.
+
+---
+
+## Milestone 6: Documentation and delivery
 
 **Goal:** Make the solution understandable, runnable, and reviewable.
 
@@ -152,8 +185,8 @@ works for the challenge.
 
 **Architecture write-up** - COMPLETE
 
-- Explain how game state flows between the client, Nakama, and PostgreSQL.
-- Document the database schema and persistence trade-offs.
+- Explain how game state flows between the client, Nakama, and Storage Engine.
+- Document the Storage Engine persistence model and trade-offs.
 - Document the Nakama match message contract.
 - Explain disconnect and reconnect behavior.
 
@@ -164,15 +197,14 @@ works for the challenge.
 - Describe how spectator mode could use move history plus live room updates.
 - Add a "What I'd Do Differently With More Time" section.
 
-**Final verification** - PARTIAL
+**Final verification** - COMPLETE
 
 - `pnpm build`, `pnpm test`, `pnpm lint`, and Docker Compose config
   validation pass.
-- Isolated Docker bootstrap, SDK-level realtime move submission, accepted move
-  persistence, latest snapshot persistence, and active game recovery after
-  Nakama restart pass.
-- Full two-browser UX and completed outcome inspection remain manual checks
-  before final submission.
+- Docker bootstrap, SDK-level realtime move submission, accepted move
+  persistence, latest snapshot persistence, direct `dots_games` object
+  inspection, and active game recovery after Nakama restart pass.
+- Two-browser Playwright completion flow and completed outcome inspection pass.
 
 ---
 
@@ -182,4 +214,5 @@ works for the challenge.
 - Replay UI backed by the persisted move log.
 - Reconnect timeout and forfeit policy.
 - Nakama cluster deployment notes for scaling beyond a single local instance.
-- Read replicas or event streaming for analytics and match history queries.
+- Storage Search, read projections, or event streaming for analytics and match
+  history queries.

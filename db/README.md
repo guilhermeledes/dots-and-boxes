@@ -1,68 +1,27 @@
-# Database Migrations
+# Persistence Notes
 
-This directory contains explicit PostgreSQL migrations for durable game data.
-The first migration creates the persistence schema required by the playable
-persistent multiplayer slice.
+The application no longer owns custom PostgreSQL tables for game state.
+PostgreSQL remains part of the local stack because Nakama uses it as its
+backing database, but challenge data is written through Nakama Storage Engine.
 
-## Docker Compose Apply Path
+## Storage Engine Model
 
-The local Docker Compose stack mounts `db/migrations/` into PostgreSQL's
-`/docker-entrypoint-initdb.d` directory. PostgreSQL applies the migration when
-the `postgres-data` volume is initialized for the first time:
+`dots_players` stores server-owned player metadata keyed by Nakama user id:
+display name, durable player id, Nakama user id, created time, and last-seen
+time.
 
-```sh
-pnpm --filter server build
-docker compose --env-file infra/.env.example -f infra/docker-compose.yml up
-```
+`dots_games` stores one server-owned document per durable game. The document
+contains lifecycle status, grid dimensions, seats, scores, current match id,
+latest authoritative snapshot, accepted move history, completed outcome, and
+timestamps.
 
-If the database volume already exists, PostgreSQL does not replay init scripts.
-For a fresh local schema, remove the Compose volume before starting the stack.
+Accepted moves update the `dots_games` document before realtime broadcasts.
+Completed games store their final scores, winner or draw state, move count,
+duration source timestamps, and ordered moves in the same document.
 
-## Manual Apply Command
+## Historical SQL Migration
 
-To apply the schema against another local PostgreSQL database:
-
-```sh
-psql "$DATABASE_URL" -f db/migrations/0001_initial_game_persistence.sql
-```
-
-The migration expects PostgreSQL with permission to create the `pgcrypto`
-extension so UUID primary keys can use `gen_random_uuid()`.
-
-## Schema Map
-
-`players` stores the challenge player identity tied to the Nakama user id and
-last-seen timestamps used by reconnect flows.
-
-`games` stores the authoritative match lifecycle: status, grid size, current
-turn, replaceable current Nakama match id, winner or draw state, move count,
-and lifecycle timestamps.
-
-`game_players` stores seats within each game. The `(game_id, seat_index)` unique
-constraint protects seat assignment, while `(game_id, player_id)` lets other
-tables prove a move, turn, or winner belongs to a seated player.
-
-`moves` is the append-only accepted move history. `(game_id, sequence)` keeps
-move replay ordered, and `(game_id, orientation, edge_row, edge_column)` prevents
-duplicate edge records for one game.
-
-`game_snapshots` stores the latest JSONB authoritative state for restart
-recovery. On startup or reconnect, the runtime can load this row and rehydrate
-the in-memory match state.
-
-`match_outcomes` stores completed match history: final scores, winner or draw,
-duration, move count, and completion time. This supports history queries without
-replaying every move.
-
-## Recovery and History
-
-For active games, the runtime persists each accepted move and the updated
-`game_snapshots` row before broadcasting the accepted snapshot. If the server
-restarts, `games` identifies active matches, `game_players` restores seats and
-scores, and `game_snapshots` provides the latest authoritative state to resume
-play.
-
-When a game completes, the runtime updates `games`, keeps the full move log in
-`moves`, and inserts one `match_outcomes` row. The outcome row is the summary
-used for match history, while moves remain available for audit and future
-replay or spectator features.
+`db/migrations/0001_initial_game_persistence.sql` is retained only as a record
+of the earlier SQL-backed approach. Docker Compose no longer mounts this
+directory into PostgreSQL, and the runtime no longer calls `nk.sqlQuery` or
+`nk.sqlExec` for app persistence.

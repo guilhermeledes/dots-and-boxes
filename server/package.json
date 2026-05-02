@@ -4,15 +4,17 @@
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.runtime.json",
+    "build": "rollup -c",
     "lint": "tsc -p tsconfig.typecheck.json"
   },
   "dependencies": {
     "shared": "workspace:*"
   },
   "devDependencies": {
+    "@rollup/plugin-typescript": "12.3.0",
+    "rollup": "4.60.2",
+    "tslib": "2.8.1",
     "typescript": "5.9.3"
   }
 }

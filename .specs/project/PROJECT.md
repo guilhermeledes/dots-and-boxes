@@ -21,8 +21,8 @@ and durable storage.
   restart.
 - Store completed match history with outcome, scores, move count, and
   duration.
-- Include a strong README covering architecture, database schema, scaling, CDN
-  strategy, reconnect behavior, and future improvements.
+- Include a strong README covering architecture, Storage Engine persistence,
+  scaling, CDN strategy, reconnect behavior, and future improvements.
 
 ## Tech stack
 
@@ -32,7 +32,8 @@ and durable storage.
 - Game server: Nakama with authoritative server-side match logic
 - Language: TypeScript
 - Monorepo: pnpm workspaces with root domain folders
-- Database: PostgreSQL with explicit SQL migrations
+- Persistence: Nakama Storage Engine collections backed by Nakama's PostgreSQL
+  database
 - Local environment: Docker Compose
 
 **Key dependencies:**
@@ -41,8 +42,8 @@ and durable storage.
   game lifecycle handling.
 - Nakama JavaScript client SDK for browser authentication, match joins, and
   real-time match data.
-- PostgreSQL schema managed by explicit SQL migrations for active game state,
-  player sessions, move history, and completed match outcomes.
+- Nakama Storage Engine collections for player metadata, active game state,
+  move history, snapshots, current match ids, and completed match outcomes.
 - Vitest for automated server-side game logic tests.
 - React state and effects for the lobby, game board, and reconnect flow.
 
@@ -57,8 +58,9 @@ and durable storage.
 - Persistent active game state, move history, player sessions, and completed
   match outcomes.
 - Reconnect support using Nakama sessions and stored match context.
-- Docker-based local setup for the client, Nakama, and PostgreSQL database.
-- README documentation for architecture, schema, event flow, scaling, CDN
+- Docker-based local setup for the client, Nakama, and Nakama's PostgreSQL
+  backing database.
+- README documentation for architecture, persistence model, event flow, scaling, CDN
   placement, spectator-mode extension, and future improvements.
 
 **Explicitly out of scope:**

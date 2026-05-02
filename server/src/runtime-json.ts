@@ -1,33 +1,35 @@
-function parseJsonObject(payload: string): { ok: true; value: RuntimeSqlRow } | { ok: false; message: string } {
+import type { RuntimeJsonMap } from "./runtime-types";
+
+export function parseJsonObject(payload: string): { ok: true; value: RuntimeJsonMap } | { ok: false; message: string } {
   if (!payload || payload.trim().length === 0) {
     return { ok: true, value: {} };
   }
 
   try {
-    var parsed = JSON.parse(payload);
+    const parsed = JSON.parse(payload);
     if (!parsed || typeof parsed !== "object" || isArray(parsed)) {
       return { ok: false, message: "Payload must be a JSON object." };
     }
 
-    return { ok: true, value: parsed as RuntimeSqlRow };
+    return { ok: true, value: parsed as RuntimeJsonMap };
   } catch (error) {
     return { ok: false, message: "Payload must be valid JSON." };
   }
 }
 
-function stringifyJson(value: unknown): string {
+export function stringifyJson(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function rpcOk(value: RuntimeSqlRow): string {
+export function rpcOk(value: RuntimeJsonMap): string {
   return stringifyJson(value);
 }
 
-function rpcLobbyError(code: string, message: string, gameId?: string): string {
-  var response: RuntimeSqlRow = {
+export function rpcLobbyError(code: string, message: string, gameId?: string): string {
+  const response: RuntimeJsonMap = {
     ok: false,
-    code: code,
-    message: message
+    code,
+    message
   };
 
   if (gameId) {
@@ -37,31 +39,31 @@ function rpcLobbyError(code: string, message: string, gameId?: string): string {
   return stringifyJson(response);
 }
 
-function makeNakamaError(message: string, code: nkruntime.Codes): nkruntime.Error {
-  return { message: message, code: code };
+export function makeNakamaError(message: string, code: nkruntime.Codes): nkruntime.Error {
+  return { message, code };
 }
 
-function messageDataToString(data: ArrayBuffer): string {
-  var bytes = new Uint8Array(data);
-  var output = "";
+export function messageDataToString(data: ArrayBuffer): string {
+  const bytes = new Uint8Array(data);
+  let output = "";
 
-  for (var index = 0; index < bytes.length; index += 1) {
+  for (let index = 0; index < bytes.length; index += 1) {
     output += String.fromCharCode(bytes[index]);
   }
 
   return output;
 }
 
-function sendServerMessage(
+export function sendServerMessage(
   dispatcher: nkruntime.MatchDispatcher,
   opcode: number,
-  message: RuntimeSqlRow,
+  message: RuntimeJsonMap,
   presences?: nkruntime.Presence[] | null
 ): void {
   dispatcher.broadcastMessage(opcode, stringifyJson(message), presences ?? null, null, true);
 }
 
-function toIsoString(value: unknown): string {
+export function toIsoString(value: unknown): string {
   if (value instanceof Date) {
     return value.toISOString();
   }
@@ -73,7 +75,7 @@ function toIsoString(value: unknown): string {
   return String(value);
 }
 
-function optionalIsoString(value: unknown): string | undefined {
+export function optionalIsoString(value: unknown): string | undefined {
   if (value === undefined || value === null) {
     return undefined;
   }
@@ -81,7 +83,7 @@ function optionalIsoString(value: unknown): string | undefined {
   return toIsoString(value);
 }
 
-function toNumber(value: unknown): number {
+export function toNumber(value: unknown): number {
   if (typeof value === "number") {
     return value;
   }
@@ -89,15 +91,15 @@ function toNumber(value: unknown): number {
   return Number(value);
 }
 
-function toBoolean(value: unknown): boolean {
+export function toBoolean(value: unknown): boolean {
   return value === true || value === "true";
 }
 
-function isArray(value: unknown): value is unknown[] {
+export function isArray(value: unknown): value is unknown[] {
   return Object.prototype.toString.call(value) === "[object Array]";
 }
 
-function errorToMessage(error: unknown): string {
+export function errorToMessage(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
   }
