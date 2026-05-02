@@ -96,8 +96,7 @@ docker compose -f infra/docker-compose.yml config
 Start the local stack after building the server runtime:
 
 ```sh
-pnpm --filter server build
-docker compose --env-file infra/.env.example -f infra/docker-compose.yml up
+pnpm dev:full
 ```
 
 Local service ports:
