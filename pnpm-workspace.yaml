@@ -2,5 +2,4 @@ packages:
   - "client"
   - "server"
   - "shared"
-  - "db"
   - "infra"

@@ -43,7 +43,7 @@ T7 -> T8 -> T9
 | --- | --- | --- | --- |
 | `../arkadium-runtime-build` | `build/nakama-rollup-runtime` | runtime build worker | `server/package.json`, `server/tsconfig*.json`, `server/rollup.config.mjs` |
 | `../arkadium-storage-contracts` | `feat/storage-runtime-contracts` | storage contracts worker | `server/src/nakama-runtime.d.ts`, storage type modules |
-| `../arkadium-storage-docs` | `docs/storage-engine-runtime` | docs worker | `README.md`, `db/README.md`, `.specs/project/**` |
+| `../arkadium-storage-docs` | `docs/storage-engine-runtime` | docs worker | `README.md`, `.specs/project/**` |
 | primary workspace | current branch | integration worker | `server/src/**`, `infra/docker-compose.yml`, integration docs |
 
 Workers are not alone in the codebase. They must not revert edits made by
@@ -144,7 +144,7 @@ contracts.
 
 **What**: Update architecture docs to describe the Storage Engine target and
 remove SQL-as-app-schema claims.
-**Where**: `README.md`, `db/README.md`, `.specs/project/TECHNICAL_DESIGN.md`,
+**Where**: `README.md`, `.specs/project/TECHNICAL_DESIGN.md`,
 `.specs/project/ROADMAP.md`
 **Depends on**: T0
 **Reuses**: Existing persistence documentation and approved Storage Engine
@@ -263,8 +263,7 @@ persist game documents through Storage Engine.
 ### T7: Remove Custom SQL Runtime Path
 
 **What**: Remove app-level SQL initialization and Compose migration dependency.
-**Where**: `server/src/index.ts`, `server/src/**`, `infra/docker-compose.yml`,
-`db/README.md`
+**Where**: `server/src/index.ts`, `server/src/**`, `infra/docker-compose.yml`
 **Depends on**: T5, T6
 **Reuses**: Nakama-managed PostgreSQL backing database.
 **Requirement**: SMS-10
@@ -279,7 +278,7 @@ persist game documents through Storage Engine.
 
 - [x] Runtime app code has no `nk.sqlQuery` or `nk.sqlExec` usage.
 - [x] Runtime startup no longer backfills custom `games` columns.
-- [x] Docker Compose no longer mounts `db/migrations` into PostgreSQL init.
+- [x] Docker Compose no longer mounts custom app migrations into PostgreSQL init.
 - [x] PostgreSQL service remains for Nakama's own database.
 
 **Tests**: build and compose config

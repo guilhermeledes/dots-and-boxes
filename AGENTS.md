@@ -22,17 +22,17 @@ Use a spec-first workflow:
 4. Keep implementation work aligned with the roadmap unless the user explicitly
    changes priorities.
 5. Update durable docs when implementation decisions change the architecture,
-   run commands, schema, or accepted trade-offs.
+   run commands, persistence model, or accepted trade-offs.
 
-The planned stack is React + Vite, Nakama, TypeScript, PostgreSQL, and Docker
-Compose.
+The implemented stack is React + Vite, Nakama, TypeScript, Nakama Storage
+Engine backed by Nakama-managed PostgreSQL, and Docker Compose.
 
 ## 3. Durable operating rules
 
 - The server owns authoritative game state. Clients render state and submit
   move intents; they do not decide whether a move is valid.
 - Persist active games, player sessions, move history, and completed match
-  outcomes in PostgreSQL.
+  outcomes through Nakama Storage Engine collections.
 - Preserve restart recovery for in-progress games as a core requirement.
 - Keep Dots and Boxes rules in deterministic server-side code that is easy to
   unit test.
@@ -74,8 +74,8 @@ Compose.
 - Verify changed behavior with the narrowest relevant test or command available.
 - If no runnable verification exists yet, state the specific manual check that
   remains.
-- Update README or spec docs when user-visible setup, architecture, schema, or
-  trade-offs change.
+- Update README or spec docs when user-visible setup, architecture,
+  persistence model, or trade-offs change.
 - When creating commits, keep each commit focused on one coherent change and
   use a Conventional Commit message.
 - Leave a concise final summary with changed files and verification results.
@@ -90,8 +90,8 @@ bounded areas once implementation files exist:
 - Client UI and styling work should stay within the client app.
 - Nakama match runtime, persistence, and rules-engine changes should be
   coordinated around shared types and game-state contracts.
-- Database schema and migration work must be coordinated with server persistence
-  code and README schema documentation.
+- Storage Engine persistence model changes must be coordinated with server
+  persistence code and README architecture documentation.
 - Before merging parallel changes, reconcile shared types, match message
   payloads, persistence changes, and README claims against the actual code.
 
@@ -113,11 +113,9 @@ bounded areas once implementation files exist:
 
 ## 9. Risks or ambiguities
 
-- The implementation has not been scaffolded yet, so concrete commands,
-  package scripts, ports, and directory paths are not available.
-- The roadmap assumes Nakama, but no package metadata, Nakama module, or Docker
-  Compose file exists yet.
-- Disconnection handling is currently reconnect-first by plan; timeout or
+- The implementation uses Nakama Storage Engine for app state; PostgreSQL
+  remains only as Nakama's backing database in the local stack.
+- Disconnection handling is currently reconnect-first; timeout or
   forfeit behavior remains a future decision unless the user expands scope.
 - The challenge says "two or more players"; v1 targets two-player gameplay
   while keeping the data model extensible for more players.

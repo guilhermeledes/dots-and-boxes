@@ -14,8 +14,8 @@ multiplayer implementation lands.
 
 - [x] Keep README setup and verification commands aligned with real scripts.
 - [x] Explain state flow between React, Nakama, the rules engine, and
-      PostgreSQL.
-- [x] Document schema, persistence guarantees, and restart recovery behavior.
+      Nakama Storage Engine.
+- [x] Document Storage Engine persistence guarantees and restart recovery behavior.
 - [x] Document Nakama RPC and realtime message contracts.
 - [x] Explain reconnect-first behavior and the no-timeout v1 trade-off.
 - [x] Describe production scaling, CDN placement, spectator/replay extension,
@@ -50,7 +50,7 @@ that I can start and verify the project without guessing.
 2. WHEN README lists install commands THEN they SHALL match the actual
    workspace package manager and scripts.
 3. WHEN README lists local service ports THEN it SHALL describe Vite,
-   PostgreSQL, Nakama HTTP/WebSocket, and Nakama console ports.
+   Nakama HTTP/WebSocket, Nakama console, and PostgreSQL backing-service ports.
 4. WHEN README describes Docker Compose startup THEN it SHALL include the
    required server build step and env-file usage.
 5. WHEN implementation commands change THEN README SHALL be updated in the same
@@ -72,7 +72,7 @@ areas.
 **Acceptance Criteria**:
 
 1. WHEN README explains architecture THEN it SHALL identify React, Nakama,
-   rules engine, PostgreSQL, and shared contracts.
+   rules engine, Storage Engine, and shared contracts.
 2. WHEN README explains move processing THEN it SHALL state that the client
    submits intents and the server owns validation, scoring, turns, and
    completion.
@@ -86,27 +86,28 @@ which component owns each part of game state.
 
 ---
 
-### P1: Schema and Contract Documentation - MVP
+### P1: Persistence and Contract Documentation - MVP
 
-**User Story**: As a reviewer, I want database and message contracts documented
-so that I can evaluate persistence and realtime boundaries.
+**User Story**: As a reviewer, I want persistence and message contracts
+documented so that I can evaluate persistence and realtime boundaries.
 
-**Why P1**: Schema design and communication contracts are explicit challenge
-criteria.
+**Why P1**: Storage model design and communication contracts are explicit
+challenge criteria.
 
 **Acceptance Criteria**:
 
-1. WHEN README documents the database THEN it SHALL describe `players`,
-   `games`, `game_players`, `moves`, `game_snapshots`, and `match_outcomes`.
+1. WHEN README documents persistence THEN it SHALL describe `dots_players` and
+   `dots_games` Storage Engine collections.
 2. WHEN README documents restart recovery THEN it SHALL explain how active game
-   state maps to persisted snapshots and seats.
+   state maps to the persisted game document snapshot and seats.
 3. WHEN README documents match history THEN it SHALL explain stored completed
    outcomes without claiming a v1 history UI exists.
 4. WHEN README documents Nakama integration THEN it SHALL describe lobby RPCs,
    match join behavior, and realtime message types.
 
-**Independent Test**: A reviewer can compare README schema and message contract
-sections to the migration and shared types without finding false claims.
+**Independent Test**: A reviewer can compare README persistence and message
+contract sections to the Storage Engine model and shared types without finding
+false claims.
 
 ---
 
@@ -145,9 +146,10 @@ but v1 does not need to implement production deployment.
 **Acceptance Criteria**:
 
 1. WHEN README discusses scale THEN it SHALL describe Nakama clustering,
-   match ownership, database bottlenecks, and metrics to watch.
-2. WHEN README discusses persistence at scale THEN it SHALL describe indexes,
-   write throughput, and future read paths for history/replay.
+   match ownership, Storage Engine and read-path bottlenecks, and metrics to
+   watch.
+2. WHEN README discusses persistence at scale THEN it SHALL describe Storage
+   Search, write throughput, and future read paths for history/replay.
 3. WHEN README discusses CDN usage THEN it SHALL place static Vite assets
    behind a CDN while keeping realtime Nakama traffic origin-bound.
 4. WHEN README discusses spectator mode THEN it SHALL describe a future path
@@ -192,7 +194,7 @@ check outcomes without relying on chat history.
   future work instead of implemented behavior.
 - WHEN final verification is partial THEN the delivery notes SHALL separate
   automated checks from manual checks and unverified items.
-- WHEN explaining custom PostgreSQL tables with Nakama THEN README SHALL
+- WHEN explaining Storage Engine persistence with Nakama THEN README SHALL
   explain the challenge-driven trade-off instead of implying it is the only
   Nakama persistence option.
 
@@ -203,9 +205,9 @@ check outcomes without relying on chat history.
 | Requirement ID | Story | Requirement | Phase | Status |
 | --- | --- | --- | --- | --- |
 | DOC-01 | Runnable Local Instructions | Document local setup, ports, scripts, and Docker Compose flow. | Tasks | Complete |
-| DOC-02 | Architecture and State Flow | Explain state flow between React, Nakama, rules engine, and PostgreSQL. | Tasks | Complete |
-| DOC-03 | Schema and Contract Documentation | Document database schema and persistence/recovery guarantees. | Tasks | Complete |
-| DOC-04 | Schema and Contract Documentation | Document Nakama RPC and realtime message contracts. | Tasks | Complete |
+| DOC-02 | Architecture and State Flow | Explain state flow between React, Nakama, rules engine, and Storage Engine. | Tasks | Complete |
+| DOC-03 | Persistence and Contract Documentation | Document Storage Engine persistence/recovery guarantees. | Tasks | Complete |
+| DOC-04 | Persistence and Contract Documentation | Document Nakama RPC and realtime message contracts. | Tasks | Complete |
 | DOC-05 | Disconnect and Recovery Trade-Offs | Explain disconnect/reconnect behavior and v1 no-timeout trade-off. | Tasks | Complete |
 | DOC-06 | Production Considerations | Describe how the system would scale to 10,000 concurrent players. | Tasks | Complete |
 | DOC-07 | Production Considerations | Describe CDN placement for static client assets. | Tasks | Complete |
@@ -220,7 +222,7 @@ check outcomes without relying on chat history.
 
 - [x] README claims match implemented behavior and do not overstate planned
       work.
-- [x] README includes architecture, schema, message contract, reconnect,
+- [x] README includes architecture, persistence model, message contract, reconnect,
       scaling, CDN, spectator/replay, verification, and future-improvements
       sections.
 - [x] Final verification records `pnpm build`, `pnpm test`, `pnpm lint`,

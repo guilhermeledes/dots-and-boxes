@@ -1,7 +1,7 @@
 # Project Foundation Tasks
 
-**Spec**: `.specs/features/project-foundation/spec.md`  
-**Design source**: `.specs/project/TECHNICAL_DESIGN.md`  
+**Spec**: `.specs/features/project-foundation/spec.md`
+**Design source**: `.specs/project/TECHNICAL_DESIGN.md`
 **Status**: Complete
 
 ---
@@ -35,10 +35,10 @@ T1 + T2 + T3 + T4 + T5 + T6 + T7 → T8
 
 ### T1: Define pnpm Workspace Foundation
 
-**What**: Create the root `pnpm` workspace structure and package conventions.  
-**Where**: Repository root, `client/`, `server/`, `shared/`, `db/`, `infra/`  
-**Depends on**: None  
-**Reuses**: Existing project roadmap and technical design.  
+**What**: Create the root `pnpm` workspace structure and package conventions.
+**Where**: Repository root, `client/`, `server/`, `shared/`, `infra/`
+**Depends on**: None
+**Reuses**: Existing project roadmap and technical design.
 **Requirement**: PF-01, PF-02
 
 **Tools**:
@@ -48,15 +48,15 @@ T1 + T2 + T3 + T4 + T5 + T6 + T7 → T8
 
 **Done when**:
 
-- [x] Root `pnpm-workspace.yaml` includes `client`, `server`, `shared`, `db`,
+- [x] Root `pnpm-workspace.yaml` includes `client`, `server`, `shared`,
       and `infra` workspace entries as applicable.
 - [x] Root `package.json` defines `dev`, `build`, `test`, and `lint` scripts.
 - [x] Workspace package names and script names follow one convention.
 - [x] Root TypeScript configuration is present or intentionally deferred with
       a documented reason.
 
-**Tests**: none  
-**Gate**: `pnpm install` succeeds from the repository root.  
+**Tests**: none
+**Gate**: `pnpm install` succeeds from the repository root.
 **Commit**: `chore: initialize pnpm monorepo`
 
 ---
@@ -64,11 +64,11 @@ T1 + T2 + T3 + T4 + T5 + T6 + T7 → T8
 ### T2: Define Shared TypeScript Contracts
 
 **What**: Create shared contracts for game state, players, moves, snapshots,
-and realtime messages.  
-**Where**: `shared/`  
-**Depends on**: T1  
+and realtime messages.
+**Where**: `shared/`
+**Depends on**: T1
 **Reuses**: `.specs/project/TECHNICAL_DESIGN.md` state model and message
-contract.  
+contract.
 **Requirement**: PF-03
 
 **Tools**:
@@ -86,8 +86,8 @@ contract.
       straightforward.
 - [x] Shared package has a build or typecheck script.
 
-**Tests**: none  
-**Gate**: `pnpm --filter shared build` succeeds.  
+**Tests**: none
+**Gate**: `pnpm --filter shared build` succeeds.
 **Commit**: `feat(shared): add game state contracts`
 
 ---
@@ -95,10 +95,10 @@ contract.
 ### T3: Scaffold Nakama Runtime Package
 
 **What**: Create the TypeScript package for Nakama runtime modules and build
-output.  
-**Where**: `server/`  
-**Depends on**: T1, T2  
-**Reuses**: Shared contracts from T2.  
+output.
+**Where**: `server/`
+**Depends on**: T1, T2
+**Reuses**: Shared contracts from T2.
 **Requirement**: PF-04
 
 **Tools**:
@@ -114,8 +114,8 @@ output.
 - [x] Build output path is compatible with the local Nakama service planned in
       `infra/`.
 
-**Tests**: none  
-**Gate**: `pnpm --filter server build` succeeds.  
+**Tests**: none
+**Gate**: `pnpm --filter server build` succeeds.
 **Commit**: `chore(server): scaffold nakama runtime package`
 
 ---
@@ -123,10 +123,10 @@ output.
 ### T4: Scaffold React/Vite Client Package
 
 **What**: Create the browser client package and verify it can consume shared
-contracts.  
-**Where**: `client/`  
-**Depends on**: T1, T2  
-**Reuses**: Shared contracts from T2.  
+contracts.
+**Where**: `client/`
+**Depends on**: T1, T2
+**Reuses**: Shared contracts from T2.
 **Requirement**: PF-05
 
 **Tools**:
@@ -142,18 +142,18 @@ contracts.
 - [x] Client imports at least one shared contract through workspace linking.
 - [x] Client dev server is configured for the planned local Vite port `5173`.
 
-**Tests**: none  
-**Gate**: `pnpm --filter client build` succeeds.  
+**Tests**: none
+**Gate**: `pnpm --filter client build` succeeds.
 **Commit**: `chore(client): scaffold vite app`
 
 ---
 
-### T5: Add SQL Migration Foundation
+### T5: Add Storage Engine Persistence Foundation
 
-**What**: Define SQL migrations for the durable persistence schema.  
-**Where**: `db/`  
-**Depends on**: T1  
-**Reuses**: Technical design data model.  
+**What**: Define the Storage Engine model for durable game persistence.
+**Where**: project docs
+**Depends on**: T1
+**Reuses**: Technical design Storage Engine model.
 **Requirement**: PF-06
 
 **Tools**:
@@ -163,27 +163,26 @@ contracts.
 
 **Done when**:
 
-- [x] Migration structure exists under `db/`.
-- [x] Initial migration defines players, games, game players, moves, game
-      snapshots, and match outcomes.
-- [x] Foreign keys and indexes support game lookup, player seats, move history
-      by game/sequence, and completed match history.
-- [x] Schema documentation explains how tables map to restart recovery and
+- [x] Storage Engine model exists in project docs.
+- [x] Persistence model defines players, games, seats, moves, snapshots,
+      current match ids, and outcomes.
+- [x] The model supports game lookup, player seats, move history, restart recovery,
+      and completed match history.
+- [x] Persistence documentation explains how collections map to restart recovery and
       match history.
 
-**Tests**: none  
-**Gate**: Migration SQL is applied by the Docker/PostgreSQL flow in T6 or has a
-documented manual apply command.  
-**Commit**: `feat(db): add initial game persistence schema`
+**Tests**: none
+**Gate**: Storage Engine persistence is documented and implemented by later runtime tasks.
+**Commit**: `docs: define storage engine persistence model`
 
 ---
 
 ### T6: Define Local Docker Compose Infrastructure
 
-**What**: Add local services for PostgreSQL, Nakama, and client development.  
-**Where**: `infra/`  
-**Depends on**: T3, T4, T5  
-**Reuses**: Server build output and database migrations.  
+**What**: Add local services for PostgreSQL, Nakama, and client development.
+**Where**: `infra/`
+**Depends on**: T3, T4, T5
+**Reuses**: Server build output and Nakama-managed PostgreSQL backing database.
 **Requirement**: PF-07
 
 **Tools**:
@@ -200,19 +199,19 @@ documented manual apply command.
       example env file or README section.
 - [x] Nakama can load the built server runtime module path.
 
-**Tests**: none  
-**Gate**: `docker compose -f infra/docker-compose.yml config` succeeds.  
+**Tests**: none
+**Gate**: `docker compose -f infra/docker-compose.yml config` succeeds.
 **Commit**: `chore(infra): add local docker compose stack`
 
 ---
 
 ### T7: Configure Vitest Test Foundation
 
-**What**: Add the first automated test path for deterministic rules work.  
+**What**: Add the first automated test path for deterministic rules work.
 **Where**: `shared/` or `server/`, depending on where the rules entrypoint is
-created during implementation.  
-**Depends on**: T1, T2  
-**Reuses**: Shared contracts from T2.  
+created during implementation.
+**Depends on**: T1, T2
+**Reuses**: Shared contracts from T2.
 **Requirement**: PF-08
 
 **Tools**:
@@ -228,8 +227,8 @@ created during implementation.
 - [x] Test command fails on real assertion failures.
 - [x] No gameplay rule behavior beyond the foundation test path is implemented.
 
-**Tests**: unit  
-**Gate**: `pnpm test` succeeds.  
+**Tests**: unit
+**Gate**: `pnpm test` succeeds.
 **Commit**: `test: add rules engine test foundation`
 
 ---
@@ -237,10 +236,10 @@ created during implementation.
 ### T8: Document Real Foundation Commands
 
 **What**: Update README with implemented monorepo setup, run, build, lint, test,
-and local infrastructure commands.  
-**Where**: `README.md`  
-**Depends on**: T1, T2, T3, T4, T5, T6, T7  
-**Reuses**: Actual scripts and Docker Compose files created by prior tasks.  
+and local infrastructure commands.
+**Where**: `README.md`
+**Depends on**: T1, T2, T3, T4, T5, T6, T7
+**Reuses**: Actual scripts and Docker Compose files created by prior tasks.
 **Requirement**: PF-09
 
 **Tools**:
@@ -256,9 +255,9 @@ and local infrastructure commands.
 - [x] README stays explicit that gameplay, realtime, and recovery behavior are
       handled by later milestones unless already implemented.
 
-**Tests**: none  
+**Tests**: none
 **Gate**: `pnpm build`, `pnpm test`, and Docker Compose config validation pass
-using the documented commands.  
+using the documented commands.
 **Commit**: `docs: document monorepo foundation`
 
 ---
@@ -290,7 +289,7 @@ using the documented commands.
 | T3 | T1, T2 | After T2 | OK |
 | T4 | T1, T2 | After T2 | OK |
 | T5 | T1 | After T1, parallel with T2 | OK |
-| T6 | T3, T4, T5 | After server, client, and db foundations | OK |
+| T6 | T3, T4, T5 | After server, client, and persistence foundations | OK |
 | T7 | T1, T2 | After shared contracts | OK |
 | T8 | T1, T2, T3, T4, T5, T6, T7 | Final documentation phase | OK |
 

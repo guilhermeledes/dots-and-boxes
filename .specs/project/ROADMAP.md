@@ -13,7 +13,7 @@ persistence pass
 **Goal:** Establish the app skeleton, local environment, and persistence layer
 needed for feature work.
 
-**Target:** The client, server, database, and test runner can start locally
+**Target:** The client, server, persistence backing service, and test runner can start locally
 from documented commands.
 
 **Feature plan:** `.specs/features/project-foundation/spec.md` and
@@ -24,7 +24,7 @@ from documented commands.
 **TypeScript workspace** - COMPLETE
 
 - Set up a `pnpm` workspace monorepo using root domain folders: `client/`,
-  `server/`, `shared/`, `db/`, and `infra/`.
+  `server/`, `shared/`, and `infra/`.
 - Set up a React + Vite client in `client/`.
 - Set up Nakama TypeScript runtime scaffolding in `server/`.
 - Add shared TypeScript types in `shared/` for game state, moves, players, and

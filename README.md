@@ -8,8 +8,7 @@ player sessions, lobby RPCs, authoritative match communication, and
 durable game persistence through Nakama Storage Engine collections backed by
 Nakama's PostgreSQL database. The browser client uses React + Vite and the
 Nakama JavaScript client SDK. The implementation is a `pnpm` workspace monorepo
-using root domain folders for `client/`, `server/`, `shared/`, `db/`, and
-`infra/`.
+using root domain folders for `client/`, `server/`, `shared/`, and `infra/`.
 
 The project technical design is tracked in
 `.specs/project/TECHNICAL_DESIGN.md`.
@@ -27,9 +26,8 @@ Implemented:
   completed match outcomes.
 - `shared/`: shared game, player, move, snapshot, lobby, realtime message, and
   deterministic rules-engine contracts.
-- `db/`: historical SQL schema notes; app state now uses Nakama Storage Engine
-  while PostgreSQL remains Nakama's backing database.
-- `infra/`: Docker Compose stack for PostgreSQL, Nakama, and client dev.
+- `infra/`: Docker Compose stack for Nakama, its PostgreSQL backing database,
+  and client dev.
 
 Verified in this workspace:
 
@@ -126,7 +124,6 @@ file and pass it with `--env-file`.
 client/  React + Vite browser client
 server/  Nakama TypeScript runtime module
 shared/  TypeScript contracts shared by client and server
-db/      Historical schema notes and Storage Engine persistence notes
 infra/   Docker Compose and local environment examples
 ```
 
@@ -225,13 +222,19 @@ reconstruct state from the initial snapshot plus move log.
 
 - Bundle the shared rules engine directly into the Nakama runtime instead of
   mirroring runtime-compatible rules code.
-- Add automated integration tests against a disposable PostgreSQL/Nakama stack.
+- Add automated integration tests against a disposable Nakama stack.
 - Add a small match-history or replay screen backed by `dots_games` move
   history and outcomes.
 - Add reconnect timeout and forfeit policy decisions after reviewing product
   expectations.
 - Add structured runtime logging and metrics around RPCs, move commits, and
   reconnects.
+
+## Original Challenge Prompt
+
+The rest of this README preserves the original challenge prompt for reviewer
+context. The implementation notes above describe the current Storage
+Engine-backed architecture.
 
 ## Overview
 

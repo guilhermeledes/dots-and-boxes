@@ -17,7 +17,7 @@ authoritative game server and real-time match runtime, TypeScript for shared
 logic and contracts, Nakama Storage Engine for challenge game persistence
 backed by Nakama's PostgreSQL database, and Docker Compose for local
 development. The repository is a `pnpm` workspace monorepo with root domain
-folders: `client/`, `server/`, `shared/`, `db/`, and `infra/`.
+folders: `client/`, `server/`, `shared/`, and `infra/`.
 
 ## Problem Statement and Motivation
 
@@ -398,7 +398,7 @@ v1 should use structured logs for:
 - Game completion.
 
 Production deployment would add metrics for active matches, connected players,
-move latency, rejected move counts, persistence latency, restart recovery
+move latency, rejected move counts, Storage Engine write latency, restart recovery
 success, and runtime errors.
 
 ## Performance and Scaling
@@ -417,7 +417,7 @@ For 10,000 concurrent players:
 - Add Storage Search/read projections or dedicated indexed read models for
   active game lookup, move history, and match history queries.
 - Use connection, persistence latency, and match-runtime metrics to identify
-  bottlenecks before scaling database write throughput.
+  bottlenecks before scaling Storage Engine write throughput.
 
 ## CDN and Asset Delivery
 
@@ -449,7 +449,7 @@ append-only moves.
 ## Implementation Plan
 
 1. Establish the `pnpm` workspace monorepo with `client/`, `server/`,
-   `shared/`, `db/`, and `infra/`.
+   `shared/`, and `infra/`.
 2. Add the React/Vite client, Nakama runtime module structure, shared
    game-state types, and local Docker Compose services.
 3. Define Storage Engine collections for players, game documents, moves,
@@ -471,8 +471,8 @@ source-control based:
 - Keep changes grouped by coherent milestones.
 - Revert the latest feature change if it breaks rules correctness, persistence,
   or local startup.
-- If a schema change is introduced, provide a matching down migration or clear
-  local database reset path.
+- If the Storage Engine document model changes incompatibly, provide a clear
+  local data reset path or compatibility note.
 - Preserve the deterministic rules tests as the minimum safety gate before
   accepting gameplay changes.
 

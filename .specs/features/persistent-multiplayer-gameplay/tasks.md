@@ -49,7 +49,7 @@ T6 + T9 -> T10
 | --- | --- | --- | --- |
 | `../arkadium-runtime-foundation` | `feat/server-runtime-foundation` | runtime worker | `server/package.json`, `server/tsconfig*.json`, `server/src/nakama-runtime.d.ts`, `infra/docker-compose.yml` only if runtime loading changes |
 | `../arkadium-contracts` | `feat/multiplayer-contracts` | contracts worker | `shared/src/realtime.ts`, optional `shared/src/lobby.ts`, `shared/src/index.ts` |
-| `../arkadium-server` | `feat/server-persistence-runtime` | server worker | `server/src/**`, `db/README.md` only if schema behavior changes |
+| `../arkadium-server` | `feat/server-persistence-runtime` | server worker | `server/src/**` |
 | `../arkadium-client` | `feat/client-gameplay` | client worker | `client/package.json`, `client/src/**` |
 
 Each worker is not alone in the codebase. Workers must not revert edits made by
@@ -243,7 +243,7 @@ presence, and reconnect presence updates.
 
 **What**: Validate realtime move intents, persist accepted transitions before
 broadcast, and store completed outcomes.
-**Where**: `server/src/**`, `db/README.md` only if behavior differs
+**Where**: `server/src/**`
 **Depends on**: T5
 **Reuses**: `applyMove`, `dots_games.moves`, `dots_games.snapshot`, `dots_games.outcome`, shared
 realtime messages.

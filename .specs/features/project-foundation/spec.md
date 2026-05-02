@@ -4,20 +4,20 @@
 
 The project needs a concrete monorepo foundation before gameplay work can
 begin. Without a workspace layout, local infrastructure, shared contracts,
-database migration path, and test runner, later milestones would have to invent
-commands and integration boundaries while implementing gameplay.
+Storage Engine persistence target, and test runner, later milestones would have
+to invent commands and integration boundaries while implementing gameplay.
 
 This feature establishes the runnable skeleton for the Arkadium Dots and Boxes
 challenge while preserving the documented architecture: React + Vite client,
-Nakama authoritative runtime, shared TypeScript contracts, PostgreSQL
-persistence, SQL migrations, and Docker Compose.
+Nakama authoritative runtime, shared TypeScript contracts, Storage Engine
+persistence, Nakama-managed PostgreSQL infrastructure, and Docker Compose.
 
 ## Goals
 
 - [x] Create a `pnpm` workspace monorepo using root domain folders.
 - [x] Define shared TypeScript contracts used by the client and Nakama runtime.
-- [x] Establish local Nakama, PostgreSQL, and client development services.
-- [x] Add SQL migration structure for durable game persistence.
+- [x] Establish local Nakama, Nakama-managed PostgreSQL, and client development services.
+- [x] Define the Storage Engine persistence model for durable game state.
 - [x] Add the first Vitest path for server-side rules work.
 - [x] Document real setup, run, build, lint, and test commands once implemented.
 
@@ -38,7 +38,7 @@ persistence, SQL migrations, and Docker Compose.
 ### P1: Monorepo Workspace Foundation - MVP
 
 **User Story**: As a developer, I want a clear `pnpm` monorepo structure so
-that client, server, shared, database, and infrastructure work can evolve
+that client, server, shared contracts, and infrastructure work can evolve
 without path or command ambiguity.
 
 **Why P1**: Every later milestone depends on predictable folders, workspace
@@ -47,8 +47,8 @@ scripts, and cross-package imports.
 **Acceptance Criteria**:
 
 1. WHEN the repository is scaffolded THEN the system SHALL use `pnpm`
-   workspaces with root domain folders: `client/`, `server/`, `shared/`,
-   `db/`, and `infra/`.
+   workspaces with root domain folders: `client/`, `server/`, `shared/`, and
+   `infra/`.
 2. WHEN a developer inspects root scripts THEN the system SHALL expose
    `pnpm dev`, `pnpm build`, `pnpm test`, and `pnpm lint`.
 3. WHEN a workspace package is added THEN the system SHALL keep package names,
@@ -85,9 +85,9 @@ can each run their planned build command successfully.
 
 ### P1: Local Infrastructure and Persistence Foundation - MVP
 
-**User Story**: As a developer, I want local Nakama, PostgreSQL, and migration
-structure so that later features can persist and recover authoritative game
-state.
+**User Story**: As a developer, I want local Nakama, Nakama-managed
+PostgreSQL, and a Storage Engine persistence model so that later features can
+persist and recover authoritative game state.
 
 **Why P1**: The challenge requires database-backed active games, match history,
 and restart recovery.
@@ -96,13 +96,13 @@ and restart recovery.
 
 1. WHEN local infrastructure is defined THEN Docker Compose SHALL include
    PostgreSQL, Nakama, and the client development service.
-2. WHEN SQL migrations are defined THEN they SHALL model players, games, game
-   players, moves, game snapshots, and match outcomes.
+2. WHEN Storage Engine persistence is defined THEN it SHALL model players, games,
+   seats, moves, snapshots, current match ids, and outcomes.
 3. WHEN local service configuration is documented THEN developers SHALL know
    the intended ports for Vite, Nakama HTTP, Nakama console, and PostgreSQL.
 
 **Independent Test**: The Docker Compose configuration validates and the
-database migration files can be reviewed against the documented logical schema.
+Storage Engine model can be reviewed against the documented logical shape.
 
 ---
 
@@ -135,7 +135,7 @@ the expected build/test behavior for the scaffold.
   hiding missing work.
 - WHEN Docker Compose cannot start all services THEN the README SHALL make the
   required environment variables, ports, and dependency order inspectable.
-- WHEN migrations are added before persistence code THEN table definitions
+- WHEN persistence docs are added before runtime code THEN collection definitions
   SHALL remain traceable to the technical design and future persistence tasks.
 - WHEN shared contracts change in later milestones THEN client and server build
   gates SHALL catch incompatible imports.
@@ -146,12 +146,12 @@ the expected build/test behavior for the scaffold.
 
 | Requirement ID | Story | Requirement | Phase | Status |
 | --- | --- | --- | --- | --- |
-| PF-01 | Monorepo Workspace Foundation | Define root `pnpm` workspace with `client/`, `server/`, `shared/`, `db/`, and `infra/`. | Tasks | Complete |
+| PF-01 | Monorepo Workspace Foundation | Define root `pnpm` workspace with `client/`, `server/`, `shared/`, and `infra/`. | Tasks | Complete |
 | PF-02 | Monorepo Workspace Foundation | Define root scripts for `dev`, `build`, `test`, and `lint`. | Tasks | Complete |
 | PF-03 | Shared Contracts and Runtime Skeleton | Define shared game, player, move, snapshot, and realtime message contracts. | Tasks | Complete |
 | PF-04 | Shared Contracts and Runtime Skeleton | Scaffold Nakama TypeScript runtime package and build output. | Tasks | Complete |
 | PF-05 | Shared Contracts and Runtime Skeleton | Scaffold React/Vite client package consuming shared contracts. | Tasks | Complete |
-| PF-06 | Local Infrastructure and Persistence Foundation | Define SQL migration structure for durable game persistence tables. | Tasks | Complete |
+| PF-06 | Local Infrastructure and Persistence Foundation | Define Storage Engine persistence structure for durable game state. | Tasks | Complete |
 | PF-07 | Local Infrastructure and Persistence Foundation | Define Docker Compose services for Nakama, PostgreSQL, and client dev. | Tasks | Complete |
 | PF-08 | Test and Documentation Foundation | Configure Vitest and the first rules-engine test path. | Tasks | Complete |
 | PF-09 | Test and Documentation Foundation | Document real setup, run, build, lint, and test commands in README. | Tasks | Complete |
@@ -166,6 +166,6 @@ the expected build/test behavior for the scaffold.
 - [x] Root scripts exist for development, build, lint, and test workflows.
 - [x] The monorepo has the agreed root domain folders and package boundaries.
 - [x] Shared contracts compile and are importable from client and server code.
-- [x] Local infrastructure and database migration structure are ready for
+- [x] Local infrastructure and Storage Engine persistence structure are ready for
       Milestones 2-4.
 - [x] The first Vitest path verifies that automated rules-engine tests can run.

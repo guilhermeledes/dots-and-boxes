@@ -28,8 +28,7 @@ T2 -> T3 -> T4
 **Branch**: `docs/delivery-readme`
 **Owner**: delivery documentation worker subagent
 **Write scope**: `README.md`, `.specs/project/ROADMAP.md`, feature spec/task
-status updates, and `db/README.md` only if implementation changes database
-behavior.
+status updates, and persistence docs only if implementation changes Storage Engine behavior.
 
 The documentation worker is not alone in the codebase. It must not update
 status fields to complete until the implementation branch has verified the
@@ -68,13 +67,12 @@ startup behavior.
 
 ---
 
-### T2: Document Architecture, Schema, and Contracts
+### T2: Document Architecture, Persistence, and Contracts
 
-**What**: Explain the implemented state flow, persistence model, database
-schema, lobby RPCs, and realtime messages.
-**Where**: `README.md`, `db/README.md` only if needed
+**What**: Explain the implemented state flow, persistence model, lobby RPCs, and realtime messages.
+**Where**: `README.md`
 **Depends on**: T1
-**Reuses**: `.specs/project/TECHNICAL_DESIGN.md`, migrations, shared contracts,
+**Reuses**: `.specs/project/TECHNICAL_DESIGN.md`, Storage Engine docs, shared contracts,
 server runtime code.
 **Requirement**: DOC-02, DOC-03, DOC-04
 
@@ -86,11 +84,11 @@ server runtime code.
 
 **Done when**:
 
-- [x] README identifies React, Nakama, rules engine, PostgreSQL, and shared
+- [x] README identifies React, Nakama, rules engine, Storage Engine, and shared
       contracts.
 - [x] README explains intent submission, server validation, persist-before-
       broadcast, snapshots, moves, and completed outcomes.
-- [x] Database table descriptions match the migration.
+- [x] Storage Engine collection descriptions match the implementation.
 - [x] Lobby RPC and realtime message descriptions match shared contracts and
       server behavior.
 
@@ -118,8 +116,8 @@ production scaling, CDN placement, spectator/replay, and future improvements.
 
 - [x] Reconnect-first behavior is documented, including no timeout or forfeit
       in v1.
-- [x] Scaling notes describe Nakama clustering, match ownership, database
-      bottlenecks, indexes, and metrics.
+- [x] Scaling notes describe Nakama clustering, match ownership, Storage
+      Engine and read-path bottlenecks, read projections, and metrics.
 - [x] CDN notes place static Vite assets behind a CDN and keep realtime
       traffic origin-bound.
 - [x] Spectator/replay notes use persisted move history plus live updates.
@@ -150,7 +148,7 @@ or spec statuses only where behavior is verified.
 
 - [x] README lists `pnpm build`, `pnpm test`, `pnpm lint`, and Compose config
       validation results.
-- [x] README records two-window gameplay, DB persistence, completed outcome,
+- [x] README records two-window gameplay, Storage Engine persistence, completed outcome,
       and Nakama restart recovery checks.
 - [x] Any unverified item is listed as unverified with a concrete remaining
       manual check.

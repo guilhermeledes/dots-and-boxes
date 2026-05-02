@@ -27,7 +27,7 @@ box claiming, scoring, turn progression, bonus turns, and final resolution.
 | Feature | Reason |
 | --- | --- |
 | Nakama match runtime integration | Covered by persistent multiplayer gameplay. |
-| PostgreSQL persistence writes | Covered by persistent multiplayer gameplay. |
+| Storage Engine persistence writes | Covered by persistent multiplayer gameplay. |
 | Browser board rendering | Covered by persistent multiplayer gameplay. |
 | Timers, forfeits, or reconnect policy | Covered by future lifecycle work, not rules correctness. |
 | Full support for more than two v1 players | v1 is two-player, while contracts remain extensible. |
