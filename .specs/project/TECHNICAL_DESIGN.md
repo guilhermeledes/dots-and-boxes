@@ -146,6 +146,30 @@ Responsibilities:
 - Rehydrate active game state from Storage Engine when needed after restart.
 - Persist explicit waiting-room cancellation and active-game forfeit outcomes.
 
+The runtime source is split into moderate DDD layers. `server/src/index.ts` is
+the only root source file and only preserves the global Nakama `InitModule`
+bootstrap. Runtime registration and Nakama-specific translation live under
+`server/src/adapters/nakama/`.
+
+- Nakama adapters: `LobbyRpcAdapter`, `LobbyStreamRpcAdapter`,
+  `MatchHandlerAdapter`, and `MatchMessagePublisher` parse payloads, validate
+  adapter-level identity assumptions, log, and serialize RPC or realtime
+  responses. `NakamaRuntimeModule` registers the stable RPC ids and
+  `dots_and_boxes` match module, while `NakamaAdapterFactory` centralizes
+  repository, infrastructure adapter, application service, and adapter
+  creation through explicit constructor injection.
+- Application services: `LobbyLifecycleService` and `MatchGameplayService`
+  express create/list/join/rejoin/cancel, connection, move, and forfeit use
+  cases.
+- Domain: the `Game` aggregate owns lifecycle transitions and delegates Dots
+  and Boxes move application to the shared rules engine.
+- Infrastructure: Storage Engine repositories isolate `dots_players` and
+  `dots_games` access, while Nakama adapters isolate match registry lookup and
+  lobby event publishing.
+- Runtime support: `server/src/runtime/` contains JSON helpers, runtime
+  contract types, the shared-rules compatibility adapter, and Nakama runtime
+  declarations.
+
 ### Rules Engine
 
 Responsibilities:
@@ -155,6 +179,8 @@ Responsibilities:
 - Return explicit results for accepted moves, rejected moves, completed boxes,
   score changes, next turn, and final game status.
 - Remain independently unit-testable outside the Nakama runtime wrapper.
+- Be bundled directly into the Nakama runtime from the shared package so server
+  behavior cannot drift from the tested rules implementation.
 
 ### Storage Engine Persistence
 
@@ -407,7 +433,7 @@ core rules engine.
 
 ### Unit Tests
 
-Rules-engine tests should cover:
+Rules-engine and server lifecycle tests cover:
 
 - Legal horizontal and vertical edge placement.
 - Out-of-bounds move rejection.
@@ -417,6 +443,9 @@ Rules-engine tests should cover:
 - Bonus turn when at least one box is completed.
 - Multiple-box completion from a single move.
 - Winner and draw resolution after all edges are drawn.
+- Game aggregate seating, start, move rejection, accepted move history, and
+  forfeit completion.
+- Lobby and match application service persistence and event-publishing order.
 
 ### Integration Tests
 

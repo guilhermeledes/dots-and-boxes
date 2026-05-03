@@ -24,8 +24,9 @@ Implemented:
   snapshots.
 - `server/`: modern TypeScript Nakama runtime bundled to one compatible
   JavaScript module, with lobby RPCs, custom lobby stream fanout,
-  authoritative match lifecycle, presence updates, move validation, Storage
-  Engine snapshots, move history, and completed match outcomes.
+  DDD-style domain/application/infrastructure layers, authoritative match
+  lifecycle, presence updates, move validation through the shared rules engine,
+  Storage Engine snapshots, move history, and completed match outcomes.
 - `shared/`: shared game, player, move, snapshot, lobby, realtime message, and
   deterministic rules-engine contracts.
 - `infra/`: Docker Compose stack for Nakama, its PostgreSQL backing database,
@@ -80,6 +81,7 @@ Package-specific checks:
 ```sh
 pnpm --filter shared build
 pnpm --filter server build
+pnpm --filter server test
 pnpm --filter client build
 pnpm --filter shared test
 ```
@@ -151,16 +153,28 @@ React client
   -> Nakama auth and lobby RPCs
   -> Nakama lobby stream invalidation over WebSocket
   -> Nakama authoritative match messages
-  -> runtime validation and persistence
+  -> adapters/nakama RPC, stream, and match adapter classes
+  -> lobby and match application services
+  -> Game aggregate and shared rules engine
+  -> Storage Engine repositories and Nakama infrastructure adapters
   -> Nakama Storage Engine dots_players/dots_games objects
   -> broadcast lobby events and match snapshot/rejection/presence/completion messages
 ```
 
-The shared package contains the tested pure rules engine used for deterministic
-rules coverage. The Nakama runtime currently mirrors that rules logic in
-`server/src/runtime-rules.ts`. The server source uses module-based TypeScript
-and Rollup bundles it into one ES5-compatible `server/dist/index.js` file that
-Nakama loads from Docker.
+The server is organized into moderate DDD layers. `server/src/index.ts` is only
+the Nakama bootstrap for the global `InitModule`; registration is delegated to
+`adapters/nakama/runtime-module.ts`. The Nakama adapter layer contains
+constructor-injected classes for lobby RPCs, lobby stream RPCs, match handling,
+message publishing, and runtime composition. Application services own lobby and
+gameplay use cases. The `Game` aggregate owns lifecycle transitions such as
+seating, starting, canceling, connection status, accepted moves, and forfeits.
+Storage Engine access is isolated behind repositories, and Nakama-specific
+match lookup and lobby publishing live in infrastructure adapters.
+
+The shared package contains the tested pure rules engine used for
+deterministic rules coverage. Rollup bundles those shared rules directly into
+the ES5-compatible `server/dist/index.js` file that Nakama loads from Docker;
+`server/src/runtime/rules.ts` is only a compatibility adapter.
 
 ## Runtime Contracts
 
@@ -269,8 +283,6 @@ reconstruct state from the initial snapshot plus move log.
 
 ## What I Would Do Differently With More Time
 
-- Bundle the shared rules engine directly into the Nakama runtime instead of
-  mirroring runtime-compatible rules code.
 - Add automated integration tests against a disposable Nakama stack.
 - Add a small match-history or replay screen backed by `dots_games` move
   history and outcomes.

@@ -1,7 +1,7 @@
 # Roadmap
 
-**Current milestone:** Realtime lobby stream follow-up complete
-**Status:** Milestones 1-8 implemented; milestones 1-7 previously verified
+**Current milestone:** Server DDD/OOP refactor complete
+**Status:** Milestones 1-9 implemented; milestones 1-8 previously verified
 with automated gates, SDK realtime smoke, Storage Engine move/snapshot smoke,
 restart recovery smoke, client bootstrap, two-browser completion flow, and
 completed-outcome persistence
@@ -278,6 +278,48 @@ events over a Nakama custom stream and refreshes `list_games` automatically.
 - Connect the lobby stream after login or session restore.
 - Disconnect lobby updates when entering game view.
 - Refresh and reconnect when returning to the lobby.
+
+---
+
+## Milestone 9: Server DDD/OOP refactor
+
+**Goal:** Make server lifecycles easier to explain and maintain without
+changing client-visible behavior.
+
+**Target:** Lobby RPCs and match handlers delegate lifecycle work to
+application services, Storage Engine access is behind repositories, and the
+Nakama runtime bundles the shared rules engine directly.
+
+**Feature plan:**
+`.specs/features/server-ddd-refactor/spec.md` and
+`.specs/features/server-ddd-refactor/tasks.md`.
+
+### Features
+
+**Layered runtime source** - COMPLETE
+
+- Add domain, application, and infrastructure layers around the existing
+  Nakama adapters.
+- Keep `server/src/index.ts` as the only root runtime source file, with runtime
+  support under `server/src/runtime/` and Nakama RPC/match adapters under
+  `server/src/adapters/nakama/`.
+- Centralize service, repository, infrastructure adapter, and Nakama adapter
+  construction in an explicit `NakamaAdapterFactory`.
+- Move game lifecycle transitions into the `Game` aggregate.
+- Keep RPC ids, realtime opcodes, Storage Engine document shapes, and client
+  behavior stable.
+
+**Shared rules consolidation** - COMPLETE
+
+- Bundle the tested shared rules engine into `server/dist/index.js`.
+- Reduce `server/src/runtime/rules.ts` to a compatibility adapter.
+
+**Server lifecycle tests** - COMPLETE
+
+- Add server Vitest coverage for aggregate, lobby service, and match gameplay
+  service behavior.
+- Add adapter coverage for Nakama runtime registration, lobby RPC
+  serialization, and match message opcode/payload serialization.
 
 ---
 
