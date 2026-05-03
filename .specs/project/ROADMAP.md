@@ -106,6 +106,7 @@ the same state after every accepted move.
 **Browser game UI** - IMPLEMENTED
 
 - Render the lobby, player name entry, and join/create actions.
+- Let game creators choose a `2..8` dot grid size, defaulting to `5 x 5`.
 - Render the dot grid, drawn lines, claimed boxes, scores, current turn, and
   final result.
 - Disable or reject moves when it is not the local player's turn.

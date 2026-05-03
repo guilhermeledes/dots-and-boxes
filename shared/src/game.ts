@@ -9,6 +9,22 @@ export interface GridDimensions {
   dotColumns: number;
 }
 
+export const DEFAULT_GRID_DIMENSIONS: GridDimensions = {
+  dotRows: 5,
+  dotColumns: 5
+};
+
+export const MIN_GRID_DOTS = 2;
+export const MAX_GRID_DOTS = 8;
+
+export function isSupportedGridSize(value: number): boolean {
+  return Number.isInteger(value) && value >= MIN_GRID_DOTS && value <= MAX_GRID_DOTS;
+}
+
+export function isSupportedGridDimensions(grid: GridDimensions): boolean {
+  return isSupportedGridSize(grid.dotRows) && isSupportedGridSize(grid.dotColumns);
+}
+
 export interface GameTimestamps {
   createdAt: string;
   updatedAt: string;

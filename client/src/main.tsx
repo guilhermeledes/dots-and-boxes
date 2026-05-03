@@ -6,6 +6,7 @@ import type {
   GameId,
   GameResult,
   GameSnapshot,
+  GridDimensions,
   LobbyGameSummary,
   MoveRejectedMessage,
   NakamaMatchId,
@@ -14,7 +15,14 @@ import type {
   RealtimeMessage,
   ServerRealtimeOpcode
 } from "shared";
-import { canonicalEdgeKey, REALTIME_OPCODES } from "shared";
+import {
+  DEFAULT_GRID_DIMENSIONS,
+  MAX_GRID_DOTS,
+  MIN_GRID_DOTS,
+  REALTIME_OPCODES,
+  canonicalEdgeKey,
+  isSupportedGridDimensions
+} from "shared";
 import { NakamaGameplayClient } from "./nakama";
 import type { EnterGameContext, PlayerSessionContext } from "./nakama";
 import {
@@ -137,14 +145,19 @@ function App() {
     }
   }
 
-  async function createGame() {
+  async function createGame(grid: GridDimensions) {
     if (!player) {
+      return;
+    }
+
+    if (!isSupportedGridDimensions(grid)) {
+      setNotice({ tone: "error", message: `Grid must be between ${MIN_GRID_DOTS} and ${MAX_GRID_DOTS} dots.` });
       return;
     }
 
     try {
       setBusyLabel("Creating game");
-      const game = await client.createGame(player.playerId);
+      const game = await client.createGame(player.playerId, grid);
       await enterGame(game, player);
     } catch (error) {
       setNotice({ tone: "error", message: toErrorMessage(error) });
@@ -371,10 +384,14 @@ function LobbyPanel({
   player: PlayerSessionContext;
   games: LobbyGameSummary[];
   busy: boolean;
-  onCreate: () => void;
+  onCreate: (grid: GridDimensions) => void;
   onRefresh: () => void;
   onJoin: (gameId: GameId) => void;
 }) {
+  const [grid, setGrid] = useState<GridDimensions>(DEFAULT_GRID_DIMENSIONS);
+  const gridOptions = gridSizeOptions();
+  const gridIsValid = isSupportedGridDimensions(grid);
+
   return (
     <section className="lobby-layout" aria-labelledby="lobby-title">
       <div className="panel lobby-actions">
@@ -385,8 +402,40 @@ function LobbyPanel({
         <p className="player-line">
           Playing as <strong>{player.displayName}</strong>
         </p>
+        <div className="grid-size-controls">
+          <label htmlFor="grid-rows">
+            Rows
+            <select
+              id="grid-rows"
+              value={grid.dotRows}
+              disabled={busy}
+              onChange={(event) => setGrid({ ...grid, dotRows: Number(event.target.value) })}
+            >
+              {gridOptions.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label htmlFor="grid-columns">
+            Columns
+            <select
+              id="grid-columns"
+              value={grid.dotColumns}
+              disabled={busy}
+              onChange={(event) => setGrid({ ...grid, dotColumns: Number(event.target.value) })}
+            >
+              {gridOptions.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <div className="button-row">
-          <button type="button" onClick={onCreate} disabled={busy}>
+          <button type="button" onClick={() => onCreate(grid)} disabled={busy || !gridIsValid}>
             Create
           </button>
           <button type="button" className="secondary-button" onClick={onRefresh} disabled={busy}>
@@ -671,6 +720,16 @@ function toErrorMessage(error: unknown) {
   }
 
   return "Unexpected client error.";
+}
+
+function gridSizeOptions(): number[] {
+  const options: number[] = [];
+
+  for (let size = MIN_GRID_DOTS; size <= MAX_GRID_DOTS; size += 1) {
+    options.push(size);
+  }
+
+  return options;
 }
 
 createRoot(document.getElementById("root") as HTMLElement).render(

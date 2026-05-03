@@ -18,8 +18,9 @@ The project technical design is tracked in
 Implemented:
 
 - `client/`: React + Vite + TypeScript browser app on port `5173`, with
-  display-name login, lobby controls, local session/game recovery context, and
-  a playable board UI backed by server snapshots.
+  display-name login, lobby controls, configurable game grid creation,
+  local session/game recovery context, and a playable board UI backed by
+  server snapshots.
 - `server/`: modern TypeScript Nakama runtime bundled to one compatible
   JavaScript module, with lobby RPCs, authoritative match lifecycle, presence
   updates, move validation, Storage Engine snapshots, move history, and
@@ -162,7 +163,7 @@ Lobby RPC ids:
 
 | RPC | Purpose |
 | --- | --- |
-| `create_game` | Upserts the authenticated player, creates a durable waiting game, seats the creator, stores the initial snapshot, and returns `gameId`, `matchId`, seat, and snapshot. |
+| `create_game` | Upserts the authenticated player, creates a durable waiting game with an optional `2..8` dot grid, seats the creator, stores the initial snapshot, and returns `gameId`, `matchId`, seat, and snapshot. |
 | `list_games` | Returns joinable waiting games with summaries and current match ids. |
 | `join_game` | Seats the player in an existing waiting game, starts it at two seats, and returns the latest snapshot. |
 | `rejoin_game` | Restores an existing seat and returns the latest durable game context with a replaceable current `matchId`. |

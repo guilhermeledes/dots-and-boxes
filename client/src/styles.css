@@ -16,7 +16,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -38,7 +39,8 @@ button:disabled {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid #b58a1d;
   outline-offset: 2px;
 }
@@ -193,6 +195,29 @@ h2 {
 
 .player-line {
   color: #46545e;
+}
+
+.grid-size-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.grid-size-controls label {
+  display: grid;
+  gap: 6px;
+  color: #46545e;
+  font-weight: 700;
+}
+
+.grid-size-controls select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #aebbc4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #172026;
+  padding: 0 10px;
 }
 
 .game-list {

@@ -1,12 +1,8 @@
 import type { GameResult, GameStatus, GridDimensions } from "./game";
+import { DEFAULT_GRID_DIMENSIONS, isSupportedGridDimensions } from "./game";
 import type { AcceptedMove, BoxId, ClaimedBox, EdgeId, MoveIntent, MoveRejectedCode } from "./move";
 import type { PlayerId, PlayerSeat, ScoreByPlayerId } from "./player";
 import type { GameSnapshot } from "./snapshot";
-
-const DEFAULT_GRID: GridDimensions = {
-  dotRows: 5,
-  dotColumns: 5
-};
 
 export interface CreateInitialSnapshotOptions {
   gameId: string;
@@ -38,7 +34,7 @@ export interface MoveRejectedResult {
 export type ApplyMoveResult = MoveAcceptedResult | MoveRejectedResult;
 
 export function createInitialSnapshot(options: CreateInitialSnapshotOptions): GameSnapshot {
-  const grid = options.grid ?? DEFAULT_GRID;
+  const grid = options.grid ?? DEFAULT_GRID_DIMENSIONS;
   assertValidGrid(grid);
 
   const now = options.now ?? new Date().toISOString();
@@ -252,13 +248,9 @@ function reject(
 }
 
 function assertValidGrid(grid: GridDimensions): void {
-  if (!isPositiveGridSize(grid.dotRows) || !isPositiveGridSize(grid.dotColumns)) {
-    throw new RangeError("Grid dimensions must be integer dot counts of at least 2.");
+  if (!isSupportedGridDimensions(grid)) {
+    throw new RangeError("Grid dimensions must be integer dot counts between 2 and 8.");
   }
-}
-
-function isPositiveGridSize(value: number): boolean {
-  return Number.isInteger(value) && value >= 2;
 }
 
 function isNonNegativeInteger(value: number): boolean {

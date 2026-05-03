@@ -10,7 +10,9 @@ import {
 import {
   DEFAULT_DOT_COLUMNS,
   DEFAULT_DOT_ROWS,
+  MAX_GRID_DOTS,
   MATCH_MODULE_NAME,
+  MIN_GRID_DOTS,
   MAX_V1_PLAYERS
 } from "./runtime-types";
 import type {
@@ -216,7 +218,7 @@ function gridFromPayload(value: unknown): RuntimeGridDimensions {
 }
 
 function isValidGridSize(value: number): boolean {
-  return isFinite(value) && Math.floor(value) === value && value >= 2;
+  return isFinite(value) && Math.floor(value) === value && value >= MIN_GRID_DOTS && value <= MAX_GRID_DOTS;
 }
 
 function limitFromPayload(value: unknown): number {

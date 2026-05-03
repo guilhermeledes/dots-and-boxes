@@ -5,6 +5,13 @@ export type {
   GameTimestamps,
   GridDimensions
 } from "./game";
+export {
+  DEFAULT_GRID_DIMENSIONS,
+  MAX_GRID_DOTS,
+  MIN_GRID_DOTS,
+  isSupportedGridDimensions,
+  isSupportedGridSize
+} from "./game";
 export type {
   AcceptedMove,
   BoxId,

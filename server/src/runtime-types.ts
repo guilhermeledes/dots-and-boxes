@@ -1,6 +1,8 @@
 export const MATCH_MODULE_NAME = "dots_and_boxes";
 export const DEFAULT_DOT_ROWS = 5;
 export const DEFAULT_DOT_COLUMNS = 5;
+export const MIN_GRID_DOTS = 2;
+export const MAX_GRID_DOTS = 8;
 export const MAX_V1_PLAYERS = 2;
 
 export const RPC_CREATE_GAME = "create_game";

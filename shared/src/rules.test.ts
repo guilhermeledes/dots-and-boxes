@@ -127,6 +127,19 @@ describe("createInitialSnapshot", () => {
     expect(() =>
       createInitialSnapshot({ gameId: "game-1", grid: { dotRows: 2.5, dotColumns: 2 } })
     ).toThrow(RangeError);
+    expect(() =>
+      createInitialSnapshot({ gameId: "game-1", grid: { dotRows: 9, dotColumns: 5 } })
+    ).toThrow(RangeError);
+  });
+
+  it("accepts the largest supported v1 grid", () => {
+    const snapshot = createInitialSnapshot({
+      gameId: "game-1",
+      grid: { dotRows: 8, dotColumns: 8 },
+      now: NOW
+    });
+
+    expect(snapshot.grid).toEqual({ dotRows: 8, dotColumns: 8 });
   });
 });
 

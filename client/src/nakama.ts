@@ -4,6 +4,7 @@ import type {
   CreateGameResponse,
   CreateGameSuccessResponse,
   GameId,
+  GridDimensions,
   JoinGameResponse,
   JoinGameSuccessResponse,
   ListGamesResponse,
@@ -113,9 +114,10 @@ export class NakamaGameplayClient {
     return response.games;
   }
 
-  async createGame(playerId: PlayerId): Promise<EnterGameContext> {
+  async createGame(playerId: PlayerId, grid?: GridDimensions): Promise<EnterGameContext> {
     const response = await this.rpc<CreateGameResponse>(RPC_IDS.createGame, {
-      playerId
+      playerId,
+      grid
     });
 
     const game = unwrapLobbyResponse<CreateGameSuccessResponse>(response);
