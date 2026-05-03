@@ -1,10 +1,10 @@
 # Roadmap
 
-**Current milestone:** Delivery complete
-**Status:** Milestones 1-7 implemented and verified; automated gates, SDK
-realtime smoke, Storage Engine move/snapshot smoke, restart recovery smoke,
-client bootstrap, two-browser completion flow, and completed-outcome
-persistence pass
+**Current milestone:** Realtime lobby stream follow-up complete
+**Status:** Milestones 1-8 implemented; milestones 1-7 previously verified
+with automated gates, SDK realtime smoke, Storage Engine move/snapshot smoke,
+restart recovery smoke, client bootstrap, two-browser completion flow, and
+completed-outcome persistence
 
 ---
 
@@ -237,6 +237,47 @@ rejoinable games visible, while cancel and forfeit are explicit actions.
 - `Cancel room` marks waiting rooms `canceled`.
 - `Give up` completes active games by forfeit, persists the outcome, and
   broadcasts completion.
+
+---
+
+## Milestone 8: Realtime lobby stream
+
+**Goal:** Let lobby-connected players see joinable game availability change
+without manually pressing Refresh.
+
+**Target:** A player sitting in the lobby receives server-sent invalidation
+events over a Nakama custom stream and refreshes `list_games` automatically.
+
+**Feature plan:**
+`.specs/features/realtime-lobby-stream/spec.md` and
+`.specs/features/realtime-lobby-stream/tasks.md`.
+
+### Features
+
+**Lobby stream transport** - IMPLEMENTED
+
+- Add `join_lobby` and `leave_lobby` socket RPCs.
+- Join authenticated socket sessions to custom stream mode `8`, label
+  `dots-lobby-v1`.
+- Use Nakama streams over the existing WebSocket transport instead of browser
+  SSE/EventSource for v1.
+
+**Lobby invalidation events** - IMPLEMENTED
+
+- Publish `game_created`, `game_started`, `game_canceled`, and
+  `game_completed` only after durable state changes persist.
+- Treat events as invalidation signals and keep `list_games` as the
+  authoritative player-specific lobby read path.
+- Coalesce stream-triggered `list_games` refreshes client-side with a `500ms`
+  window plus `0-250ms` jitter to avoid one refresh RPC per stream event during
+  bursts.
+
+**Client stream lifecycle** - IMPLEMENTED
+
+- Maintain a dedicated lobby socket separate from the match socket.
+- Connect the lobby stream after login or session restore.
+- Disconnect lobby updates when entering game view.
+- Refresh and reconnect when returning to the lobby.
 
 ---
 

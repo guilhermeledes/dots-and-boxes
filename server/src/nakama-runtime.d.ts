@@ -251,10 +251,27 @@ declare namespace nkruntime {
     handlerName: string;
   };
 
+  type Stream = {
+    mode: number;
+    subject?: string;
+    subcontext?: string;
+    label?: string;
+  };
+
   interface Nakama {
     storageRead(requests: StorageReadRequest[]): StorageObject[];
     storageWrite(requests: StorageWriteRequest[]): StorageObjectAck[];
     storageList(userId: string, collection: string, limit?: number, cursor?: string): StorageObjectList;
+    streamUserJoin(
+      userId: string,
+      sessionId: string,
+      stream: Stream,
+      hidden: boolean,
+      persistence: boolean,
+      status?: string
+    ): boolean;
+    streamUserLeave(userId: string, sessionId: string, stream: Stream): boolean;
+    streamSend(stream: Stream, data: string, presences?: Presence[] | null, reliable?: boolean): void;
     matchCreate(module: string, params?: JsonMap): string;
     matchList(
       limit?: number,

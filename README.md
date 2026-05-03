@@ -18,13 +18,14 @@ The project technical design is tracked in
 Implemented:
 
 - `client/`: React + Vite + TypeScript browser app on port `5173`, with
-  display-name login, lobby controls, configurable game grid creation,
-  rejoinable game lists, explicit cancel/forfeit actions, local session
-  recovery context, and a playable board UI backed by server snapshots.
+  display-name login, lobby controls, realtime lobby invalidation, configurable
+  game grid creation, rejoinable game lists, explicit cancel/forfeit actions,
+  local session recovery context, and a playable board UI backed by server
+  snapshots.
 - `server/`: modern TypeScript Nakama runtime bundled to one compatible
-  JavaScript module, with lobby RPCs, authoritative match lifecycle, presence
-  updates, move validation, Storage Engine snapshots, move history, and
-  completed match outcomes.
+  JavaScript module, with lobby RPCs, custom lobby stream fanout,
+  authoritative match lifecycle, presence updates, move validation, Storage
+  Engine snapshots, move history, and completed match outcomes.
 - `shared/`: shared game, player, move, snapshot, lobby, realtime message, and
   deterministic rules-engine contracts.
 - `infra/`: Docker Compose stack for Nakama, its PostgreSQL backing database,
@@ -36,7 +37,7 @@ Verified in this workspace:
 - `pnpm test`
 - `pnpm lint`
 - `docker compose -f infra/docker-compose.yml config`
-- `pnpm --filter shared test` with 17 rules-engine tests
+- `pnpm --filter shared test` with 18 rules-engine tests
 - Isolated Docker bootstrap on alternate ports: Nakama health and Vite client
   HTTP response.
 - SDK smoke flow: authenticate two players, create/list/join/rejoin one game,
@@ -148,10 +149,11 @@ broadcasts the updated snapshot.
 ```text
 React client
   -> Nakama auth and lobby RPCs
+  -> Nakama lobby stream invalidation over WebSocket
   -> Nakama authoritative match messages
   -> runtime validation and persistence
   -> Nakama Storage Engine dots_players/dots_games objects
-  -> broadcast snapshot/rejection/presence/completion messages
+  -> broadcast lobby events and match snapshot/rejection/presence/completion messages
 ```
 
 The shared package contains the tested pure rules engine used for deterministic
@@ -171,6 +173,28 @@ Lobby RPC ids:
 | `join_game` | Seats the player in an existing waiting game, starts it at two seats, and returns the latest snapshot. |
 | `rejoin_game` | Restores an existing seat and returns the latest durable game context with a replaceable current `matchId`. |
 | `cancel_game` | Lets a seated player cancel a waiting room explicitly; canceled rooms stay stored but are hidden from v1 lobby lists. |
+| `join_lobby` | Socket RPC that joins the authenticated socket session to custom lobby stream mode `8`, label `dots-lobby-v1`. |
+| `leave_lobby` | Socket RPC that removes the authenticated socket session from the lobby stream before game entry or cleanup. |
+
+Lobby stream events are invalidation signals sent over Nakama custom streams,
+not authoritative list replacements:
+
+| Reason | Published after |
+| --- | --- |
+| `game_created` | `create_game` persists the waiting game. |
+| `game_started` | `join_game` transitions a waiting game to active. |
+| `game_canceled` | `cancel_game` persists canceled status. |
+| `game_completed` | Board-filled or forfeit completion persists the final outcome. |
+
+Each event includes `type`, `reason`, `gameId`, `status`, and `occurredAt`.
+Because `openGames` and `myGames` are player-specific, lobby-connected clients
+coalesce stream events into silent `list_games` refreshes instead of treating
+each event as a separate read. The client waits `500ms` plus `0-250ms` jitter
+before each stream-triggered refresh, prevents parallel stream-triggered
+refreshes, and queues one follow-up refresh if more events arrive while a
+refresh is in flight. Browser `EventSource`/SSE is not used in v1; Nakama
+streams are the simpler fit because Nakama realtime features are socket-based
+and server-controlled streams already provide fanout.
 
 Realtime opcodes are exported from `shared/src/realtime.ts`:
 
@@ -210,6 +234,13 @@ under **My games** with a `Rejoin` action. If a match id is stale after restart,
 the next lobby/rejoin call creates a fresh authoritative match for the durable
 game document.
 
+While the player is in the lobby, the client keeps a dedicated lobby WebSocket
+connected to the Nakama custom stream and uses stream events as dirty signals
+for coalesced lobby-list refreshes. Entering a game closes that lobby socket,
+cancels pending lobby refresh work, and opens the separate authoritative match
+socket. Returning to the lobby refreshes lists immediately and rejoins the
+lobby stream.
+
 Disconnection handling is reconnect-first in v1. The server marks seats as
 disconnected on match leave and connected again on join, but it does not apply
 automatic timeouts. Clicking `Lobby`, refreshing, or closing the tab is treated
@@ -225,7 +256,11 @@ ownership but run it as a cluster, put static Vite assets behind a CDN, and
 keep WebSocket traffic origin-bound to Nakama. Persistence pressure would come
 from per-move Storage Engine writes and lobby listing; a production version
 would add metrics, connection limits, and likely Storage Search or separate read
-paths for history or analytics.
+paths for history or analytics. The current client-side coalescing reduces
+`list_games` RPC amplification during bursts, but raw lobby stream fanout is
+still one event per connected lobby socket; if that becomes the bottleneck, a
+separate lobby coordinator or aggregate publisher would be the next scaling
+step.
 
 Spectator mode can reuse the persisted move history inside each `dots_games`
 document for replay and join the live Nakama match for current snapshots. A

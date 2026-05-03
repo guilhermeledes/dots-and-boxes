@@ -1,7 +1,7 @@
 # Technical Design: Arkadium Dots and Boxes
 
 **Status:** Implemented
-**Last updated:** 2026-05-02
+**Last updated:** 2026-05-03
 **Owner:** Project maintainer
 **Related docs:** `README.md`, `.specs/project/PROJECT.md`, `.specs/project/ROADMAP.md`
 
@@ -41,6 +41,8 @@ match outcomes in Storage Engine objects.
   after restart.
 - Store completed match history with winner or draw, final scores, move count,
   duration, and completion reason.
+- Notify lobby-connected clients about game availability changes in near real
+  time without making stream payloads authoritative.
 - Keep contracts and persistence models extensible enough for future spectator
   mode and more than two players.
 - Document scaling, CDN placement, reconnect behavior, and trade-offs clearly
@@ -60,8 +62,8 @@ match outcomes in Storage Engine objects.
 
 ### In Scope
 
-- Browser lobby for player name entry, game creation, game discovery, rejoinable
-  seated games, and game joining.
+- Browser lobby for player name entry, game creation, game discovery, realtime
+  invalidation updates, rejoinable seated games, and game joining.
 - Real-time gameplay for a default 5x5 dot grid, forming a 4x4 box grid.
 - Authoritative Nakama match runtime for legal move validation, scoring, bonus
   turns, current turn, and end-of-game resolution.
@@ -94,6 +96,7 @@ flowchart LR
 
   Browser --> SDK
   SDK <-->|Realtime match messages| Nakama
+  SDK <-->|Lobby stream invalidations| Nakama
   Nakama --> Runtime
   Runtime --> Rules
   Runtime <-->|Snapshots, moves, players, outcomes| DB
@@ -117,6 +120,8 @@ Responsibilities:
   game result.
 - Store session context locally for refresh/reconnect and surface rejoinable
   games from lobby lists.
+- Maintain a dedicated lobby stream socket while in the lobby and coalesce
+  stream invalidations into bounded `list_games` refreshes.
 - Submit move intents only; never mutate authoritative game state locally.
 - Optimistically disable obvious invalid actions such as moves when it is not
   the local player's turn, while still relying on server rejection.
@@ -129,6 +134,8 @@ Responsibilities:
 
 - Own authoritative match lifecycle.
 - Seat players in games and expose lobby/create/join behavior.
+- Join lobby-connected socket sessions to a custom stream and publish lobby
+  invalidation events after durable lifecycle changes.
 - Accept move-intent messages from connected players.
 - Validate move legality, turn ownership, duplicate edges, bounds, box
   completion, bonus turns, and game completion.
@@ -291,6 +298,31 @@ updates the game document.
 - Final scores.
 - Move count.
 - Completion reason and optional forfeited player id.
+
+### Lobby Stream Events
+
+The lobby uses Nakama custom stream mode `8` with label `dots-lobby-v1`.
+Clients join through the socket RPC `join_lobby` and leave through
+`leave_lobby` or socket disconnect. Browser `EventSource`/SSE is not used in
+v1 because Nakama server-controlled streams already provide fanout over the
+existing WebSocket transport.
+
+`lobby_realtime_event`
+
+- Reason: `game_created`, `game_started`, `game_canceled`, or
+  `game_completed`.
+- Game id.
+- Latest lifecycle status.
+- Occurrence timestamp.
+
+Lobby stream events are invalidation signals only. The payload does not replace
+`openGames` or `myGames`; receiving clients schedule a coalesced `list_games`
+refresh so the server can compute player-specific visibility from durable
+Storage Engine records. Stream-triggered refreshes use a `500ms` coalescing
+window plus `0-250ms` jitter, do not run in parallel, and queue one follow-up
+refresh if more events arrive while a refresh is in flight. This reduces
+`list_games` RPC amplification during event bursts; raw custom-stream fanout is
+unchanged in v1 and remains a future scaling consideration.
 
 ## Move Processing Flow
 
@@ -464,6 +496,13 @@ clients to disagree, cheat, or compute divergent scores. It is rejected.
 Persisting only the latest snapshot is enough for restart recovery but weak for
 history, debugging, and future replay. v1 persists both latest snapshot and
 append-only moves.
+
+### Browser SSE for Lobby Updates
+
+Server-Sent Events would be a reasonable choice with a custom HTTP backend, but
+it would add a second streaming service alongside Nakama. v1 uses Nakama custom
+streams because they are server-controlled, fit the existing socket transport,
+and require no additional persistence model.
 
 ## Implementation Plan
 

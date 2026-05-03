@@ -38,10 +38,10 @@ and durable storage.
 
 **Key dependencies:**
 
-- Nakama server runtime modules for authoritative match rules, lobby flow, and
-  game lifecycle handling.
-- Nakama JavaScript client SDK for browser authentication, match joins, and
-  real-time match data.
+- Nakama server runtime modules for authoritative match rules, lobby flow,
+  lobby stream fanout, and game lifecycle handling.
+- Nakama JavaScript client SDK for browser authentication, lobby stream
+  invalidation, match joins, and real-time match data.
 - Nakama Storage Engine collections for player metadata, active game state,
   move history, snapshots, current match ids, and completed match outcomes.
 - Vitest for automated server-side game logic tests.
@@ -51,7 +51,8 @@ and durable storage.
 
 **v1 includes:**
 
-- Lobby flow for creating, listing, and joining game sessions.
+- Lobby flow for creating, listing, joining, and receiving realtime
+  invalidation updates for game sessions.
 - Real-time two-player gameplay in a shared browser game room.
 - Server-side rules for legal line placement, scoring, bonus turns, and game
   completion.

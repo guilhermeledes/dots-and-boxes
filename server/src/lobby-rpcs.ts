@@ -29,6 +29,7 @@ import {
   stringifyJson,
   toNumber
 } from "./runtime-json";
+import { publishLobbyEvent } from "./lobby-stream";
 
 export function rpcCreateGame(ctx: RuntimeContext, logger: Logger, nk: Nakama, payload: string): string {
   try {
@@ -41,6 +42,7 @@ export function rpcCreateGame(ctx: RuntimeContext, logger: Logger, nk: Nakama, p
     const grid = gridFromPayload(parsed.value.grid);
     const created = createDurableGame(nk, player, grid);
     const matchId = findOrCreateMatch(nk, created.gameId);
+    publishLobbyEvent(nk, "game_created", created.gameId, "waiting");
 
     logger.info("created durable game %s for player %s", created.gameId, player.id);
 
@@ -115,6 +117,7 @@ export function rpcCancelGame(ctx: RuntimeContext, logger: Logger, nk: Nakama, p
     }
 
     logger.info("player %s canceled waiting durable game %s", player.id, gameId);
+    publishLobbyEvent(nk, "game_canceled", gameId, "canceled");
     return rpcOk({ ok: true, gameId, status: "canceled" });
   } catch (error) {
     logger.error("cancel_game failed: %s", errorToMessage(error));
@@ -146,6 +149,9 @@ export function rpcJoinGame(ctx: RuntimeContext, logger: Logger, nk: Nakama, pay
 
     const matchId = findOrCreateMatch(nk, gameId);
     logger.info("player %s joined durable game %s", player.id, gameId);
+    if (joined.startedGame) {
+      publishLobbyEvent(nk, "game_started", gameId, "active");
+    }
 
     return rpcOk({
       ok: true,

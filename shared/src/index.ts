@@ -61,6 +61,8 @@ export type {
   LobbyErrorResponse,
   LobbyGameStatus,
   LobbyGameSummary,
+  LobbyRealtimeEvent,
+  LobbyRealtimeEventReason,
   NakamaMatchId,
   RejoinGameRequest,
   RejoinGameResponse,

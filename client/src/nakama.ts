@@ -1,5 +1,5 @@
 import { Client, Session } from "@heroiclabs/nakama-js";
-import type { MatchData, Socket } from "@heroiclabs/nakama-js";
+import type { MatchData, Socket, StreamData } from "@heroiclabs/nakama-js";
 import type {
   CreateGameResponse,
   CreateGameSuccessResponse,
@@ -10,6 +10,7 @@ import type {
   JoinGameResponse,
   JoinGameSuccessResponse,
   ListGamesResponse,
+  LobbyRealtimeEvent,
   LobbyGameSummary,
   MoveIntent,
   NakamaMatchId,
@@ -28,8 +29,12 @@ const RPC_IDS = {
   listGames: "list_games",
   joinGame: "join_game",
   rejoinGame: "rejoin_game",
-  cancelGame: "cancel_game"
+  cancelGame: "cancel_game",
+  joinLobby: "join_lobby",
+  leaveLobby: "leave_lobby"
 } as const;
+
+const LIST_GAMES_RETRY_DELAYS_MS = [200, 500, 1000];
 
 export interface PlayerSessionContext {
   deviceId: string;
@@ -41,6 +46,12 @@ export interface PlayerSessionContext {
 
 export interface RealtimeHandlers {
   onMessage: (message: RealtimeMessage, opcode: ServerRealtimeOpcode) => void;
+  onDisconnect: () => void;
+  onError: (message: string) => void;
+}
+
+export interface LobbyRealtimeHandlers {
+  onEvent: (event: LobbyRealtimeEvent) => void;
   onDisconnect: () => void;
   onError: (message: string) => void;
 }
@@ -58,6 +69,7 @@ export class NakamaGameplayClient {
   private readonly useSSL: boolean;
   private session?: Session;
   private socket?: Socket;
+  private lobbySocket?: Socket;
 
   constructor() {
     const useSSL = import.meta.env.VITE_NAKAMA_SSL === "true";
@@ -108,14 +120,14 @@ export class NakamaGameplayClient {
   }
 
   async listGames(playerId: PlayerId): Promise<Pick<ListGamesResponse, "openGames" | "myGames">> {
-    const response = await this.rpc<ListGamesResponse>(RPC_IDS.listGames, {
+    const lists = await this.rpcWithRetry<ListGamesResponse>(RPC_IDS.listGames, {
       playerId,
       limit: 20
-    });
+    }, LIST_GAMES_RETRY_DELAYS_MS);
 
     return {
-      openGames: response.openGames ?? response.games,
-      myGames: response.myGames ?? []
+      openGames: listOrEmpty(lists.openGames, lists.games),
+      myGames: listOrEmpty(lists.myGames)
     };
   }
 
@@ -171,6 +183,7 @@ export class NakamaGameplayClient {
   ): Promise<void> {
     const session = this.requireSession();
 
+    await this.disconnectLobby();
     this.disconnectRealtime();
 
     const socket = this.client.createSocket(this.useSSL);
@@ -196,6 +209,44 @@ export class NakamaGameplayClient {
       gameId,
       playerId
     });
+  }
+
+  async connectLobby(handlers: LobbyRealtimeHandlers): Promise<void> {
+    const session = this.requireSession();
+
+    await this.disconnectLobby();
+
+    const socket = this.client.createSocket(this.useSSL);
+    socket.onstreamdata = (streamData) => {
+      const event = decodeLobbyStreamData(streamData);
+      if (event) {
+        handlers.onEvent(event);
+      }
+    };
+    socket.ondisconnect = () => handlers.onDisconnect();
+    socket.onerror = () => handlers.onError("Lobby realtime connection error.");
+
+    await socket.connect(session, true);
+    await socket.rpc(RPC_IDS.joinLobby, JSON.stringify({}));
+
+    this.lobbySocket = socket;
+  }
+
+  async disconnectLobby(): Promise<void> {
+    if (!this.lobbySocket) {
+      return;
+    }
+
+    const socket = this.lobbySocket;
+    this.lobbySocket = undefined;
+
+    try {
+      await socket.rpc(RPC_IDS.leaveLobby, JSON.stringify({}));
+    } catch {
+      // The socket may already be closing; disconnecting is sufficient cleanup.
+    }
+
+    socket.disconnect(false);
   }
 
   async submitMove(intent: MoveIntent, matchId: NakamaMatchId): Promise<void> {
@@ -230,6 +281,30 @@ export class NakamaGameplayClient {
     }
 
     return response.payload as TResponse;
+  }
+
+  private async rpcWithRetry<TSuccess extends { ok: true }>(
+    id: string,
+    input: object,
+    retryDelaysMs: number[]
+  ): Promise<TSuccess> {
+    let lastError: unknown;
+
+    for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
+      try {
+        const response = await this.rpc<TSuccess | { ok: false; message: string }>(id, input);
+        return unwrapLobbyResponse<TSuccess>(response);
+      } catch (error) {
+        lastError = error;
+        if (!isRetryableListGamesError(error) || attempt >= retryDelaysMs.length) {
+          throw error;
+        }
+
+        await delay(retryDelaysMs[attempt]);
+      }
+    }
+
+    throw lastError instanceof Error ? lastError : new Error("RPC retry failed.");
   }
 
   private async sendMatchMessage(
@@ -295,6 +370,24 @@ function unwrapLobbyResponse<TSuccess extends { ok: true }>(
   return response;
 }
 
+function listOrEmpty<TItem>(primary: TItem[] | undefined, fallback?: TItem[]): TItem[] {
+  if (Array.isArray(primary)) {
+    return primary;
+  }
+
+  return Array.isArray(fallback) ? fallback : [];
+}
+
+function isRetryableListGamesError(error: unknown): boolean {
+  return error instanceof Error && error.message === "Unable to list games.";
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, milliseconds);
+  });
+}
+
 function decodeMatchData(
   matchData: MatchData
 ): { message: RealtimeMessage; opcode: ServerRealtimeOpcode } | null {
@@ -314,6 +407,37 @@ function decodeMatchData(
   }
 
   return { message, opcode };
+}
+
+function decodeLobbyStreamData(streamData: StreamData): LobbyRealtimeEvent | null {
+  let event: LobbyRealtimeEvent;
+
+  try {
+    event = JSON.parse(streamData.data) as LobbyRealtimeEvent;
+  } catch {
+    return null;
+  }
+
+  if (
+    event.type !== "lobby_realtime_event" ||
+    !isLobbyEventReason(event.reason) ||
+    typeof event.gameId !== "string" ||
+    typeof event.status !== "string" ||
+    typeof event.occurredAt !== "string"
+  ) {
+    return null;
+  }
+
+  return event;
+}
+
+function isLobbyEventReason(reason: unknown): reason is LobbyRealtimeEvent["reason"] {
+  return (
+    reason === "game_created" ||
+    reason === "game_started" ||
+    reason === "game_canceled" ||
+    reason === "game_completed"
+  );
 }
 
 function isServerOpcode(opcode: number): opcode is ServerRealtimeOpcode {

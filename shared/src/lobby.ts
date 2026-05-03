@@ -6,6 +6,20 @@ export type NakamaMatchId = string;
 
 export type LobbyGameStatus = GameStatus;
 
+export type LobbyRealtimeEventReason =
+  | "game_created"
+  | "game_started"
+  | "game_canceled"
+  | "game_completed";
+
+export interface LobbyRealtimeEvent {
+  type: "lobby_realtime_event";
+  reason: LobbyRealtimeEventReason;
+  gameId: GameId;
+  status: LobbyGameStatus;
+  occurredAt: string;
+}
+
 export type LobbyErrorCode =
   | "game_not_found"
   | "game_not_joinable"

@@ -7,6 +7,7 @@ import {
   updateSeatConnection
 } from "./persistence";
 import { matchLabel, stringField } from "./lobby-rpcs";
+import { publishLobbyEvent } from "./lobby-stream";
 import { applyRuntimeMove } from "./runtime-rules";
 import {
   OPCODE_GAME_COMPLETED,
@@ -232,6 +233,7 @@ function handleForfeitGameMessage(
   }
 
   state.snapshot = forfeited.snapshot;
+  publishLobbyEvent(nk, "game_completed", state.gameId, "completed");
   sendServerMessage(
     dispatcher,
     OPCODE_GAME_SNAPSHOT,
@@ -374,6 +376,7 @@ function handleSubmitMoveMessage(
   );
 
   if (result.gameResult) {
+    publishLobbyEvent(nk, "game_completed", state.gameId, "completed");
     sendServerMessage(
       dispatcher,
       OPCODE_GAME_COMPLETED,

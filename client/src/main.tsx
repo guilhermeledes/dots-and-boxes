@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useMemo, useState } from "react";
+import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type {
@@ -51,6 +51,15 @@ interface LobbyLists {
 }
 
 const playerColors = ["#216869", "#b9472b", "#7257a8", "#b58a1d"];
+const LOBBY_REFRESH_COALESCE_MS = 500;
+const LOBBY_REFRESH_JITTER_MS = 250;
+
+interface LobbyRefreshSchedulerState {
+  timerId: number | null;
+  inFlight: boolean;
+  refreshRequestedDuringFlight: boolean;
+  generation: number;
+}
 
 function App() {
   const client = useMemo(() => new NakamaGameplayClient(), []);
@@ -64,6 +73,12 @@ function App() {
   const [notice, setNotice] = useState<AppNotice | null>(null);
   const [rejection, setRejection] = useState<MoveRejectedMessage | null>(null);
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
+  const lobbyRefreshScheduler = useRef<LobbyRefreshSchedulerState>({
+    timerId: null,
+    inFlight: false,
+    refreshRequestedDuringFlight: false,
+    generation: 0
+  });
 
   useEffect(() => {
     const stored = loadStoredContext();
@@ -92,6 +107,7 @@ function App() {
 
         setView("lobby");
         const lists = await refreshGames(restored.playerId);
+        await connectLobbyForPlayer(restored);
         if (lists.myGames.length > 0) {
           setNotice({
             tone: "info",
@@ -106,7 +122,11 @@ function App() {
       }
     })();
 
-    return () => client.disconnectRealtime();
+    return () => {
+      cancelScheduledLobbyRefresh();
+      client.disconnectRealtime();
+      void client.disconnectLobby();
+    };
   }, [client]);
 
   async function authenticate(displayName: string) {
@@ -127,6 +147,7 @@ function App() {
       setView("lobby");
       setNotice(null);
       await refreshGames(nextPlayer.playerId);
+      await connectLobbyForPlayer(nextPlayer);
     } catch (error) {
       setNotice({ tone: "error", message: toErrorMessage(error) });
     } finally {
@@ -134,21 +155,113 @@ function App() {
     }
   }
 
-  async function refreshGames(playerId = player?.playerId): Promise<LobbyLists> {
+  async function refreshGames(
+    playerId = player?.playerId,
+    options: { silent?: boolean } = {}
+  ): Promise<LobbyLists> {
     if (!playerId) {
       return { openGames: [], myGames: [] };
     }
 
     try {
-      setBusyLabel("Refreshing lobby");
+      if (!options.silent) {
+        setBusyLabel("Refreshing lobby");
+      }
       const nextLists = await client.listGames(playerId);
       setLobbyLists(nextLists);
       return nextLists;
     } catch (error) {
-      setNotice({ tone: "error", message: toErrorMessage(error) });
+      if (!options.silent) {
+        setNotice({ tone: "error", message: toErrorMessage(error) });
+      }
       return { openGames: [], myGames: [] };
     } finally {
-      setBusyLabel(null);
+      if (!options.silent) {
+        setBusyLabel(null);
+      }
+    }
+  }
+
+  async function connectLobbyForPlayer(activePlayer: PlayerSessionContext) {
+    cancelScheduledLobbyRefresh();
+    await client.connectLobby({
+      onEvent: () => {
+        scheduleLobbyRefresh(activePlayer.playerId);
+      },
+      onDisconnect: () => undefined,
+      onError: (message) => setNotice({ tone: "error", message })
+    });
+  }
+
+  function cancelScheduledLobbyRefresh() {
+    const scheduler = lobbyRefreshScheduler.current;
+
+    if (scheduler.timerId !== null) {
+      window.clearTimeout(scheduler.timerId);
+    }
+
+    scheduler.timerId = null;
+    scheduler.inFlight = false;
+    scheduler.refreshRequestedDuringFlight = false;
+    scheduler.generation += 1;
+  }
+
+  function scheduleLobbyRefresh(playerId: PlayerId) {
+    const scheduler = lobbyRefreshScheduler.current;
+
+    if (scheduler.inFlight) {
+      scheduler.refreshRequestedDuringFlight = true;
+      return;
+    }
+
+    if (scheduler.timerId !== null) {
+      return;
+    }
+
+    const generation = scheduler.generation;
+    const delayMs = LOBBY_REFRESH_COALESCE_MS + Math.floor(Math.random() * (LOBBY_REFRESH_JITTER_MS + 1));
+
+    scheduler.timerId = window.setTimeout(() => {
+      scheduler.timerId = null;
+
+      if (lobbyRefreshScheduler.current.generation !== generation) {
+        return;
+      }
+
+      void runScheduledLobbyRefresh(playerId, generation);
+    }, delayMs);
+  }
+
+  async function runScheduledLobbyRefresh(playerId: PlayerId, generation: number) {
+    const scheduler = lobbyRefreshScheduler.current;
+
+    if (scheduler.inFlight) {
+      scheduler.refreshRequestedDuringFlight = true;
+      return;
+    }
+
+    scheduler.inFlight = true;
+    scheduler.refreshRequestedDuringFlight = false;
+
+    try {
+      const nextLists = await client.listGames(playerId);
+
+      if (lobbyRefreshScheduler.current.generation === generation) {
+        setLobbyLists(nextLists);
+      }
+    } catch {
+      // Silent stream-triggered refreshes keep the currently rendered lobby lists.
+    } finally {
+      if (lobbyRefreshScheduler.current.generation !== generation) {
+        return;
+      }
+
+      scheduler.inFlight = false;
+
+      if (scheduler.refreshRequestedDuringFlight) {
+        scheduler.refreshRequestedDuringFlight = false;
+        scheduleLobbyRefresh(playerId);
+      }
     }
   }
 
@@ -214,6 +327,7 @@ function App() {
       setBusyLabel("Canceling room");
       await client.cancelGame(gameId, player.playerId);
       setNotice({ tone: "success", message: "Room canceled." });
+      let returnedToLobby = false;
       if (currentGame?.gameId === gameId) {
         client.disconnectRealtime();
         clearStoredGameContext();
@@ -221,8 +335,12 @@ function App() {
         setSnapshot(null);
         setConnectionState("offline");
         setView("lobby");
+        returnedToLobby = true;
       }
       await refreshGames(player.playerId);
+      if (returnedToLobby) {
+        await connectLobbyForPlayer(player);
+      }
     } catch (error) {
       setNotice({ tone: "error", message: toErrorMessage(error) });
     } finally {
@@ -246,6 +364,7 @@ function App() {
   }
 
   async function enterGame(game: EnterGameContext, activePlayer: PlayerSessionContext) {
+    cancelScheduledLobbyRefresh();
     const nextPlayer = {
       ...activePlayer,
       playerId: game.playerId,
@@ -337,6 +456,7 @@ function App() {
   }
 
   function returnToLobby() {
+    cancelScheduledLobbyRefresh();
     clearStoredGameContext();
     client.disconnectRealtime();
     setCurrentGame(null);
@@ -344,7 +464,12 @@ function App() {
     setRejection(null);
     setConnectionState("offline");
     setView("lobby");
-    void refreshGames();
+    if (player) {
+      void (async () => {
+        await refreshGames(player.playerId);
+        await connectLobbyForPlayer(player);
+      })();
+    }
   }
 
   return (

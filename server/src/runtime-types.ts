@@ -10,6 +10,11 @@ export const RPC_LIST_GAMES = "list_games";
 export const RPC_JOIN_GAME = "join_game";
 export const RPC_REJOIN_GAME = "rejoin_game";
 export const RPC_CANCEL_GAME = "cancel_game";
+export const RPC_JOIN_LOBBY = "join_lobby";
+export const RPC_LEAVE_LOBBY = "leave_lobby";
+
+export const LOBBY_STREAM_MODE = 8;
+export const LOBBY_STREAM_LABEL = "dots-lobby-v1";
 
 export const OPCODE_FORFEIT_GAME = 3;
 export const OPCODE_SUBMIT_MOVE = 2;
@@ -24,6 +29,7 @@ export const GAME_COLLECTION = "dots_games";
 
 export type RuntimeJsonMap = { [key: string]: unknown };
 export type RuntimeGameStatus = "waiting" | "active" | "completed" | "canceled";
+export type RuntimeLobbyEventReason = "game_created" | "game_started" | "game_canceled" | "game_completed";
 export type RuntimeGameCompletionReason = "board_filled" | "forfeit";
 export type RuntimeEdgeOrientation = "horizontal" | "vertical";
 export type RuntimeConnectionStatus = "connected" | "disconnected";

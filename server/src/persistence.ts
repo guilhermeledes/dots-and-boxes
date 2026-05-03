@@ -196,7 +196,7 @@ export function joinDurableGame(
   nk: Nakama,
   gameId: string,
   player: RuntimePlayerRecord
-): { ok: true; playerSeat: RuntimePlayerSeat; snapshot: RuntimeGameSnapshot } | { ok: false; code: string; message: string } {
+): { ok: true; playerSeat: RuntimePlayerSeat; snapshot: RuntimeGameSnapshot; startedGame: boolean } | { ok: false; code: string; message: string } {
   const record = readGameRecord(nk, gameId);
   if (!record) {
     return { ok: false, code: "game_not_found", message: "Game was not found." };
@@ -216,7 +216,8 @@ export function joinDurableGame(
         connectionStatus: "connected",
         lastSeenAt: new Date().toISOString()
       },
-      snapshot: requireLatestSnapshot(nk, gameId)
+      snapshot: requireLatestSnapshot(nk, gameId),
+      startedGame: false
     };
   }
 
@@ -239,12 +240,14 @@ export function joinDurableGame(
   };
 
   record.value.playerSeats = copyPlayerSeats(record.value.playerSeats).concat([playerSeat]);
+  let startedGame = false;
   if (record.value.playerSeats.length >= MAX_V1_PLAYERS) {
     record.value.status = "active";
     record.value.startedAt = record.value.startedAt || now;
     record.value.snapshot.status = "active";
     record.value.snapshot.startedAt = record.value.startedAt;
     record.value.snapshot.currentTurnPlayerId = record.value.snapshot.currentTurnPlayerId || record.value.playerSeats[0].playerId;
+    startedGame = true;
   }
 
   record.value.snapshot.playerSeats = copyPlayerSeats(record.value.playerSeats);
@@ -261,7 +264,7 @@ export function joinDurableGame(
     return { ok: false, code: "game_full", message: "Game was updated by another player. Try refreshing the lobby." };
   }
 
-  return { ok: true, playerSeat, snapshot: record.value.snapshot };
+  return { ok: true, playerSeat, snapshot: record.value.snapshot, startedGame };
 }
 
 export function cancelDurableGame(
