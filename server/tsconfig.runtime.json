@@ -8,12 +8,12 @@
     "types": [],
     "resolveJsonModule": false,
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": "..",
     "noEmit": false,
     "declaration": false,
     "declarationMap": false,
     "sourceMap": false
   },
-  "include": ["src/**/*.ts", "src/nakama-runtime.d.ts"],
-  "exclude": ["src/**/*.test.ts", "src/shared-contracts.ts"]
+  "include": ["src/**/*.ts", "src/runtime/nakama-runtime.d.ts", "../shared/src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts", "../shared/src/**/*.test.ts"]
 }

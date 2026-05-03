@@ -19,7 +19,7 @@ export const MIN_GRID_DOTS = 2;
 export const MAX_GRID_DOTS = 8;
 
 export function isSupportedGridSize(value: number): boolean {
-  return Number.isInteger(value) && value >= MIN_GRID_DOTS && value <= MAX_GRID_DOTS;
+  return isFinite(value) && Math.floor(value) === value && value >= MIN_GRID_DOTS && value <= MAX_GRID_DOTS;
 }
 
 export function isSupportedGridDimensions(grid: GridDimensions): boolean {

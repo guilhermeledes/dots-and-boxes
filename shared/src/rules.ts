@@ -38,15 +38,15 @@ export function createInitialSnapshot(options: CreateInitialSnapshotOptions): Ga
   assertValidGrid(grid);
 
   const now = options.now ?? new Date().toISOString();
-  const playerSeats = [...(options.playerSeats ?? [])].sort(bySeatIndex);
+  const playerSeats = copyPlayerSeats(options.playerSeats ?? []);
   const status = options.status ?? "waiting";
   const scores = initializeScores(playerSeats);
 
   return {
     gameId: options.gameId,
-    grid: { ...grid },
+    grid: { dotRows: grid.dotRows, dotColumns: grid.dotColumns },
     status,
-    playerSeats: playerSeats.map((playerSeat) => ({ ...playerSeat })),
+    playerSeats: copyPlayerSeats(playerSeats),
     currentTurnPlayerId: status === "active" ? playerSeats[0]?.playerId : undefined,
     drawnEdges: [],
     claimedBoxes: [],
@@ -72,8 +72,8 @@ export function applyMove(
     return reject("game_not_active", "Game is not active.", snapshot);
   }
 
-  const orderedSeats = [...snapshot.playerSeats].sort(bySeatIndex);
-  const movingSeat = orderedSeats.find((seat) => seat.playerId === intent.playerId);
+  const orderedSeats = copyPlayerSeats(snapshot.playerSeats);
+  const movingSeat = findPlayerSeat(orderedSeats, intent.playerId);
 
   if (!movingSeat) {
     return reject("player_not_seated", "Player is not seated in this game.", snapshot);
@@ -83,7 +83,7 @@ export function applyMove(
     return reject("invalid_game_state", "Active game is missing a current turn player.", snapshot);
   }
 
-  if (!orderedSeats.some((seat) => seat.playerId === snapshot.currentTurnPlayerId)) {
+  if (!findPlayerSeat(orderedSeats, snapshot.currentTurnPlayerId)) {
     return reject("invalid_game_state", "Current turn player is not seated in this game.", snapshot);
   }
 
@@ -95,24 +95,24 @@ export function applyMove(
     return reject("edge_out_of_bounds", "Edge is outside the grid bounds.", snapshot);
   }
 
-  const drawnEdgeKeys = new Set(snapshot.drawnEdges.map(canonicalEdgeKey));
+  const drawnEdgeKeys = edgeKeyMap(snapshot.drawnEdges);
   const edgeKey = canonicalEdgeKey(intent.edge);
 
-  if (drawnEdgeKeys.has(edgeKey)) {
+  if (drawnEdgeKeys[edgeKey]) {
     return reject("edge_already_drawn", "Edge has already been drawn.", snapshot);
   }
 
   const now = options.now ?? new Date().toISOString();
   const nextEdge = copyEdge(intent.edge);
-  const nextDrawnEdges = [...snapshot.drawnEdges.map(copyEdge), nextEdge];
-  const nextDrawnEdgeKeys = new Set(nextDrawnEdges.map(canonicalEdgeKey));
-  const existingClaimedBoxKeys = new Set(snapshot.claimedBoxes.map(canonicalBoxKey));
+  const nextDrawnEdges = snapshot.drawnEdges.map(copyEdge).concat([nextEdge]);
+  const nextDrawnEdgeKeys = edgeKeyMap(nextDrawnEdges);
+  const existingClaimedBoxKeys = boxKeyMap(snapshot.claimedBoxes);
   const completedBoxes = adjacentBoxesForEdge(intent.edge, snapshot.grid)
-    .filter((box) => !existingClaimedBoxKeys.has(canonicalBoxKey(box)))
-    .filter((box) => boxEdges(box).every((boxEdge) => nextDrawnEdgeKeys.has(canonicalEdgeKey(boxEdge))))
-    .map((box) => ({ ...box, claimedByPlayerId: intent.playerId }));
+    .filter((box) => !existingClaimedBoxKeys[canonicalBoxKey(box)])
+    .filter((box) => boxEdges(box).every((boxEdge) => Boolean(nextDrawnEdgeKeys[canonicalEdgeKey(boxEdge)])))
+    .map((box) => ({ row: box.row, column: box.column, claimedByPlayerId: intent.playerId }));
 
-  const nextScores: ScoreByPlayerId = { ...snapshot.scores };
+  const nextScores: ScoreByPlayerId = copyScores(snapshot.scores);
   for (const playerSeat of orderedSeats) {
     nextScores[playerSeat.playerId] ??= 0;
   }
@@ -128,15 +128,19 @@ export function applyMove(
   const gameResult = completed ? buildGameResult(nextScores, moveCount, now) : undefined;
 
   const nextSnapshot: GameSnapshot = {
-    ...snapshot,
+    gameId: snapshot.gameId,
+    grid: { dotRows: snapshot.grid.dotRows, dotColumns: snapshot.grid.dotColumns },
     status: completed ? "completed" : "active",
+    playerSeats: copyPlayerSeats(snapshot.playerSeats),
     currentTurnPlayerId: nextTurnPlayerId,
     drawnEdges: nextDrawnEdges,
-    claimedBoxes: [...snapshot.claimedBoxes.map(copyClaimedBox), ...completedBoxes],
+    claimedBoxes: snapshot.claimedBoxes.map(copyClaimedBox).concat(completedBoxes),
     scores: nextScores,
     moveCount,
     version: snapshot.version + 1,
+    createdAt: snapshot.createdAt,
     updatedAt: now,
+    startedAt: snapshot.startedAt,
     completedAt: completed ? now : snapshot.completedAt
   };
 
@@ -207,17 +211,28 @@ function boxEdges(box: BoxId): EdgeId[] {
 }
 
 function buildGameResult(scores: ScoreByPlayerId, moveCount: number, completedAt: string): GameResult {
-  const scoreEntries = Object.entries(scores);
-  const highestScore = Math.max(...scoreEntries.map(([, score]) => score));
-  const winners = scoreEntries
-    .filter(([, score]) => score === highestScore)
-    .map(([playerId]) => playerId);
+  const playerIds = Object.keys(scores);
+  let highestScore = -1;
+  let winners: string[] = [];
+
+  for (let index = 0; index < playerIds.length; index += 1) {
+    const playerId = playerIds[index];
+    const score = scores[playerId];
+
+    if (score > highestScore) {
+      highestScore = score;
+      winners = [playerId];
+    } else if (score === highestScore) {
+      winners.push(playerId);
+    }
+  }
+
   const draw = winners.length !== 1;
 
   return {
     winnerPlayerId: draw ? undefined : winners[0],
     draw,
-    finalScores: { ...scores },
+    finalScores: copyScores(scores),
     moveCount,
     completedAt,
     completionReason: "board_filled"
@@ -225,14 +240,66 @@ function buildGameResult(scores: ScoreByPlayerId, moveCount: number, completedAt
 }
 
 function nextPlayerId(playerSeats: PlayerSeat[], currentPlayerId: PlayerId): PlayerId {
-  const currentSeatIndex = playerSeats.findIndex((seat) => seat.playerId === currentPlayerId);
+  const currentSeatIndex = findPlayerSeatIndex(playerSeats, currentPlayerId);
   const nextSeat = playerSeats[(currentSeatIndex + 1) % playerSeats.length];
 
   return nextSeat?.playerId ?? currentPlayerId;
 }
 
 function initializeScores(playerSeats: PlayerSeat[]): ScoreByPlayerId {
-  return Object.fromEntries(playerSeats.map((playerSeat) => [playerSeat.playerId, 0]));
+  const scores: ScoreByPlayerId = {};
+  for (let index = 0; index < playerSeats.length; index += 1) {
+    scores[playerSeats[index].playerId] = 0;
+  }
+
+  return scores;
+}
+
+function copyScores(scores: ScoreByPlayerId): ScoreByPlayerId {
+  const copiedScores: ScoreByPlayerId = {};
+  const playerIds = Object.keys(scores);
+  for (let index = 0; index < playerIds.length; index += 1) {
+    copiedScores[playerIds[index]] = scores[playerIds[index]];
+  }
+
+  return copiedScores;
+}
+
+function copyPlayerSeats(playerSeats: PlayerSeat[]): PlayerSeat[] {
+  const copiedSeats: PlayerSeat[] = [];
+  for (let index = 0; index < playerSeats.length; index += 1) {
+    copiedSeats.push({
+      playerId: playerSeats[index].playerId,
+      seatIndex: playerSeats[index].seatIndex,
+      displayName: playerSeats[index].displayName,
+      connectionStatus: playerSeats[index].connectionStatus,
+      joinedAt: playerSeats[index].joinedAt,
+      lastSeenAt: playerSeats[index].lastSeenAt
+    });
+  }
+
+  copiedSeats.sort(bySeatIndex);
+  return copiedSeats;
+}
+
+function findPlayerSeat(playerSeats: PlayerSeat[], playerId: PlayerId): PlayerSeat | null {
+  for (let index = 0; index < playerSeats.length; index += 1) {
+    if (playerSeats[index].playerId === playerId) {
+      return playerSeats[index];
+    }
+  }
+
+  return null;
+}
+
+function findPlayerSeatIndex(playerSeats: PlayerSeat[], playerId: PlayerId): number {
+  for (let index = 0; index < playerSeats.length; index += 1) {
+    if (playerSeats[index].playerId === playerId) {
+      return index;
+    }
+  }
+
+  return -1;
 }
 
 function reject(
@@ -255,7 +322,25 @@ function assertValidGrid(grid: GridDimensions): void {
 }
 
 function isNonNegativeInteger(value: number): boolean {
-  return Number.isInteger(value) && value >= 0;
+  return isFinite(value) && Math.floor(value) === value && value >= 0;
+}
+
+function edgeKeyMap(edges: EdgeId[]): { [key: string]: boolean } {
+  const edgeKeys: { [key: string]: boolean } = {};
+  for (let index = 0; index < edges.length; index += 1) {
+    edgeKeys[canonicalEdgeKey(edges[index])] = true;
+  }
+
+  return edgeKeys;
+}
+
+function boxKeyMap(boxes: BoxId[]): { [key: string]: boolean } {
+  const boxKeys: { [key: string]: boolean } = {};
+  for (let index = 0; index < boxes.length; index += 1) {
+    boxKeys[canonicalBoxKey(boxes[index])] = true;
+  }
+
+  return boxKeys;
 }
 
 function bySeatIndex(left: PlayerSeat, right: PlayerSeat): number {
@@ -263,11 +348,15 @@ function bySeatIndex(left: PlayerSeat, right: PlayerSeat): number {
 }
 
 function copyEdge(edge: EdgeId): EdgeId {
-  return { ...edge };
+  return { orientation: edge.orientation, row: edge.row, column: edge.column };
 }
 
 function copyClaimedBox(box: ClaimedBox): ClaimedBox {
-  return { ...box };
+  return {
+    row: box.row,
+    column: box.column,
+    claimedByPlayerId: box.claimedByPlayerId
+  };
 }
 
 function isBoxId(box: BoxId | undefined): box is BoxId {

@@ -1,4 +1,4 @@
-import type { RuntimeJsonMap } from "./runtime-types";
+import type { RuntimeJsonMap } from "./types";
 
 export function parseJsonObject(payload: string): { ok: true; value: RuntimeJsonMap } | { ok: false; message: string } {
   if (!payload || payload.trim().length === 0) {
@@ -37,6 +37,11 @@ export function rpcLobbyError(code: string, message: string, gameId?: string): s
   }
 
   return stringifyJson(response);
+}
+
+export function stringField(value: RuntimeJsonMap, field: string): string | null {
+  const fieldValue = value[field];
+  return typeof fieldValue === "string" && fieldValue.trim().length > 0 ? fieldValue.trim() : null;
 }
 
 export function makeNakamaError(message: string, code: nkruntime.Codes): nkruntime.Error {
