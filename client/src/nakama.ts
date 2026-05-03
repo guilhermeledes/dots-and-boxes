@@ -217,7 +217,7 @@ export class NakamaGameplayClient {
     socket.onerror = () => handlers.onError("Lobby realtime connection error.");
 
     await socket.connect(session, true);
-    await socket.rpc(LOBBY_RPC_IDS.JOIN_LOBBY, JSON.stringify({}));
+    await socket.rpc(LOBBY_RPC_IDS.JOIN_LOBBY, JSON.stringify({ rpcId: LOBBY_RPC_IDS.JOIN_LOBBY }));
 
     this.lobbySocket = socket;
   }
@@ -231,7 +231,7 @@ export class NakamaGameplayClient {
     this.lobbySocket = undefined;
 
     try {
-      await socket.rpc(LOBBY_RPC_IDS.LEAVE_LOBBY, JSON.stringify({}));
+      await socket.rpc(LOBBY_RPC_IDS.LEAVE_LOBBY, JSON.stringify({ rpcId: LOBBY_RPC_IDS.LEAVE_LOBBY }));
     } catch {
       // The socket may already be closing; disconnecting is sufficient cleanup.
     }
@@ -264,7 +264,10 @@ export class NakamaGameplayClient {
   }
 
   private async rpc<TResponse>(id: string, input: object): Promise<TResponse> {
-    const response = await this.client.rpc(this.requireSession(), id, input);
+    const response = await this.client.rpc(this.requireSession(), id, {
+      ...input,
+      rpcId: id
+    });
 
     if (!response.payload) {
       throw new Error(`RPC ${id} returned an empty response.`);

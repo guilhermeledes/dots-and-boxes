@@ -171,6 +171,11 @@ seating, starting, canceling, connection status, accepted moves, and forfeits.
 Storage Engine access is isolated behind repositories, and Nakama-specific
 match lookup and lobby publishing live in infrastructure adapters.
 
+The client keeps Nakama protocol and socket handling in `client/src/nakama.ts`,
+browser recovery persistence in `client/src/storage.ts`, app orchestration in
+`client/src/App.tsx`, side effects in controller hooks under `client/src/hooks`,
+and rendering in presentational components under `client/src/components`.
+
 The shared package contains the tested pure rules engine used for
 deterministic rules coverage. Rollup bundles those shared rules directly into
 the ES5-compatible `server/dist/index.js` file that Nakama loads from Docker;
