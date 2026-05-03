@@ -1,6 +1,6 @@
-import type { RuntimeJsonMap } from "./types";
+export type JsonMap = { [key: string]: unknown };
 
-export function parseJsonObject(payload: string): { ok: true; value: RuntimeJsonMap } | { ok: false; message: string } {
+export function parseJsonObject(payload: string): { ok: true; value: JsonMap } | { ok: false; message: string } {
   if (!payload || payload.trim().length === 0) {
     return { ok: true, value: {} };
   }
@@ -11,7 +11,7 @@ export function parseJsonObject(payload: string): { ok: true; value: RuntimeJson
       return { ok: false, message: "Payload must be a JSON object." };
     }
 
-    return { ok: true, value: parsed as RuntimeJsonMap };
+    return { ok: true, value: parsed as JsonMap };
   } catch (error) {
     return { ok: false, message: "Payload must be valid JSON." };
   }
@@ -21,12 +21,12 @@ export function stringifyJson(value: unknown): string {
   return JSON.stringify(value);
 }
 
-export function rpcOk(value: RuntimeJsonMap): string {
+export function rpcOk(value: JsonMap): string {
   return stringifyJson(value);
 }
 
 export function rpcLobbyError(code: string, message: string, gameId?: string): string {
-  const response: RuntimeJsonMap = {
+  const response: JsonMap = {
     ok: false,
     code,
     message
@@ -39,7 +39,7 @@ export function rpcLobbyError(code: string, message: string, gameId?: string): s
   return stringifyJson(response);
 }
 
-export function stringField(value: RuntimeJsonMap, field: string): string | null {
+export function stringField(value: JsonMap, field: string): string | null {
   const fieldValue = value[field];
   return typeof fieldValue === "string" && fieldValue.trim().length > 0 ? fieldValue.trim() : null;
 }
@@ -62,7 +62,7 @@ export function messageDataToString(data: ArrayBuffer): string {
 export function sendServerMessage(
   dispatcher: nkruntime.MatchDispatcher,
   opcode: number,
-  message: RuntimeJsonMap,
+  message: JsonMap,
   presences?: nkruntime.Presence[] | null
 ): void {
   dispatcher.broadcastMessage(opcode, stringifyJson(message), presences ?? null, null, true);

@@ -6,6 +6,18 @@ export type NakamaMatchId = string;
 
 export type LobbyGameStatus = GameStatus;
 
+export const LOBBY_RPC_IDS = {
+  CREATE_GAME: "create_game",
+  LIST_GAMES: "list_games",
+  JOIN_GAME: "join_game",
+  REJOIN_GAME: "rejoin_game",
+  CANCEL_GAME: "cancel_game",
+  JOIN_LOBBY: "join_lobby",
+  LEAVE_LOBBY: "leave_lobby"
+} as const;
+
+export type LobbyRpcId = (typeof LOBBY_RPC_IDS)[keyof typeof LOBBY_RPC_IDS];
+
 export type LobbyRealtimeEventReason =
   | "game_created"
   | "game_started"

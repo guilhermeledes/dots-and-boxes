@@ -20,19 +20,9 @@ import type {
   RejoinGameSuccessResponse,
   ServerRealtimeOpcode
 } from "shared";
-import { REALTIME_OPCODES } from "shared";
+import { LOBBY_RPC_IDS, REALTIME_OPCODES } from "shared";
 import type { StoredClientContext } from "./storage";
 import { ensureDeviceId, saveStoredContext } from "./storage";
-
-const RPC_IDS = {
-  createGame: "create_game",
-  listGames: "list_games",
-  joinGame: "join_game",
-  rejoinGame: "rejoin_game",
-  cancelGame: "cancel_game",
-  joinLobby: "join_lobby",
-  leaveLobby: "leave_lobby"
-} as const;
 
 const LIST_GAMES_RETRY_DELAYS_MS = [200, 500, 1000];
 
@@ -120,7 +110,7 @@ export class NakamaGameplayClient {
   }
 
   async listGames(playerId: PlayerId): Promise<Pick<ListGamesResponse, "openGames" | "myGames">> {
-    const lists = await this.rpcWithRetry<ListGamesResponse>(RPC_IDS.listGames, {
+    const lists = await this.rpcWithRetry<ListGamesResponse>(LOBBY_RPC_IDS.LIST_GAMES, {
       playerId,
       limit: 20
     }, LIST_GAMES_RETRY_DELAYS_MS);
@@ -132,7 +122,7 @@ export class NakamaGameplayClient {
   }
 
   async createGame(playerId: PlayerId, grid?: GridDimensions): Promise<EnterGameContext> {
-    const response = await this.rpc<CreateGameResponse>(RPC_IDS.createGame, {
+    const response = await this.rpc<CreateGameResponse>(LOBBY_RPC_IDS.CREATE_GAME, {
       playerId,
       grid
     });
@@ -142,7 +132,7 @@ export class NakamaGameplayClient {
   }
 
   async joinGame(gameId: GameId, playerId: PlayerId): Promise<EnterGameContext> {
-    const response = await this.rpc<JoinGameResponse>(RPC_IDS.joinGame, {
+    const response = await this.rpc<JoinGameResponse>(LOBBY_RPC_IDS.JOIN_GAME, {
       gameId,
       playerId
     });
@@ -156,7 +146,7 @@ export class NakamaGameplayClient {
     playerId: PlayerId,
     lastKnownMatchId?: NakamaMatchId
   ): Promise<EnterGameContext> {
-    const response = await this.rpc<RejoinGameResponse>(RPC_IDS.rejoinGame, {
+    const response = await this.rpc<RejoinGameResponse>(LOBBY_RPC_IDS.REJOIN_GAME, {
       gameId,
       playerId,
       lastKnownMatchId
@@ -167,7 +157,7 @@ export class NakamaGameplayClient {
   }
 
   async cancelGame(gameId: GameId, playerId: PlayerId): Promise<CancelGameSuccessResponse> {
-    const response = await this.rpc<CancelGameResponse>(RPC_IDS.cancelGame, {
+    const response = await this.rpc<CancelGameResponse>(LOBBY_RPC_IDS.CANCEL_GAME, {
       gameId,
       playerId
     });
@@ -227,7 +217,7 @@ export class NakamaGameplayClient {
     socket.onerror = () => handlers.onError("Lobby realtime connection error.");
 
     await socket.connect(session, true);
-    await socket.rpc(RPC_IDS.joinLobby, JSON.stringify({}));
+    await socket.rpc(LOBBY_RPC_IDS.JOIN_LOBBY, JSON.stringify({}));
 
     this.lobbySocket = socket;
   }
@@ -241,7 +231,7 @@ export class NakamaGameplayClient {
     this.lobbySocket = undefined;
 
     try {
-      await socket.rpc(RPC_IDS.leaveLobby, JSON.stringify({}));
+      await socket.rpc(LOBBY_RPC_IDS.LEAVE_LOBBY, JSON.stringify({}));
     } catch {
       // The socket may already be closing; disconnecting is sufficient cleanup.
     }

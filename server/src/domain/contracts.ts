@@ -1,32 +1,31 @@
 import type {
-  RuntimeGameStatus,
-  RuntimeGameStorageRecord,
-  RuntimeGameStorageValue,
-  RuntimeGridDimensions,
-  RuntimeLobbyEventReason,
-  RuntimeMoveAcceptedResult,
-  RuntimeMoveIntent,
-  RuntimeMoveRejectedResult,
-  RuntimePlayerRecord,
-  RuntimePlayerSeat
-} from "../runtime/types";
+  GameStatus,
+  GridDimensions,
+  LobbyRealtimeEventReason,
+  MoveAcceptedResult,
+  MoveIntent,
+  MoveRejectedResult,
+  PlayerSeat
+} from "shared";
+import type { GameStorageRecord, GameStorageValue } from "./game-storage";
+import type { PlayerRecord } from "./player";
 
 export interface GameRepository {
-  create(game: RuntimeGameStorageValue): void;
-  load(gameId: string): RuntimeGameStorageRecord | null;
-  require(gameId: string): RuntimeGameStorageRecord;
-  save(record: RuntimeGameStorageRecord): void;
+  create(game: GameStorageValue): void;
+  load(gameId: string): GameStorageRecord | null;
+  require(gameId: string): GameStorageRecord;
+  save(record: GameStorageRecord): void;
   listLobbyGames(
     playerId: string | undefined,
     limit: number
-  ): { openGames: RuntimeGameStorageRecord[]; myGames: RuntimeGameStorageRecord[] };
+  ): { openGames: GameStorageRecord[]; myGames: GameStorageRecord[] };
   getStoredMatchId(gameId: string): string | null;
   storeMatchId(gameId: string, matchId: string): void;
 }
 
 export interface PlayerRepository {
-  upsert(ctx: RuntimeContext, requestedDisplayName?: unknown): RuntimePlayerRecord;
-  findByNakamaUserId(nakamaUserId: string): RuntimePlayerRecord | null;
+  upsert(ctx: RuntimeContext, requestedDisplayName?: unknown): PlayerRecord;
+  findByNakamaUserId(nakamaUserId: string): PlayerRecord | null;
   touch(playerId: string): void;
 }
 
@@ -35,7 +34,7 @@ export interface MatchRegistry {
 }
 
 export interface LobbyEventPublisher {
-  publish(reason: RuntimeLobbyEventReason, gameId: string, status: RuntimeGameStatus): void;
+  publish(reason: LobbyRealtimeEventReason, gameId: string, status: GameStatus): void;
 }
 
 export type GameCommandResult<T> =
@@ -44,15 +43,15 @@ export type GameCommandResult<T> =
 
 export interface CreateGameResult {
   gameId: string;
-  playerSeat: RuntimePlayerSeat;
-  grid: RuntimeGridDimensions;
+  playerSeat: PlayerSeat;
+  grid: GridDimensions;
 }
 
 export type SubmitMoveResult =
-  | ({ ok: true } & RuntimeMoveAcceptedResult)
-  | ({ ok: false } & RuntimeMoveRejectedResult);
+  | ({ ok: true } & MoveAcceptedResult)
+  | ({ ok: false } & MoveRejectedResult);
 
 export interface SubmitMoveCommand {
-  intent: RuntimeMoveIntent;
+  intent: MoveIntent;
   now: string;
 }

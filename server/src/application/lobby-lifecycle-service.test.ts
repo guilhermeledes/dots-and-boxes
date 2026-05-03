@@ -7,47 +7,46 @@ import type {
   PlayerRepository
 } from "../domain/contracts";
 import type {
-  RuntimeGameStatus,
-  RuntimeGameStorageRecord,
-  RuntimeGameStorageValue,
-  RuntimeLobbyEventReason,
-  RuntimePlayerRecord
-} from "../runtime/types";
+  GameStatus,
+  LobbyRealtimeEventReason
+} from "shared";
+import type { GameStorageRecord, GameStorageValue } from "../domain/game-storage";
+import type { PlayerRecord } from "../domain/player";
 
 const ctx = { userId: "p1", username: "Player 1" } as RuntimeContext;
 
 class FakePlayers implements PlayerRepository {
-  upsert(): RuntimePlayerRecord {
+  upsert(): PlayerRecord {
     return { id: "p1", nakamaUserId: "p1", displayName: "Player 1", createdAt: "", lastSeenAt: "" };
   }
-  findByNakamaUserId(): RuntimePlayerRecord | null {
+  findByNakamaUserId(): PlayerRecord | null {
     return null;
   }
   touch(): void {}
 }
 
 class FakeGames implements GameRepository {
-  records: { [gameId: string]: RuntimeGameStorageRecord } = {};
+  records: { [gameId: string]: GameStorageRecord } = {};
   saves = 0;
 
-  create(game: RuntimeGameStorageValue): void {
+  create(game: GameStorageValue): void {
     this.records[game.gameId] = { value: game, version: "v1" };
   }
-  load(gameId: string): RuntimeGameStorageRecord | null {
+  load(gameId: string): GameStorageRecord | null {
     return this.records[gameId] || null;
   }
-  require(gameId: string): RuntimeGameStorageRecord {
+  require(gameId: string): GameStorageRecord {
     const record = this.load(gameId);
     if (!record) {
       throw new Error("missing");
     }
     return record;
   }
-  save(record: RuntimeGameStorageRecord): void {
+  save(record: GameStorageRecord): void {
     this.saves += 1;
     this.records[record.value.gameId] = record;
   }
-  listLobbyGames(): { openGames: RuntimeGameStorageRecord[]; myGames: RuntimeGameStorageRecord[] } {
+  listLobbyGames(): { openGames: GameStorageRecord[]; myGames: GameStorageRecord[] } {
     return { openGames: [], myGames: [] };
   }
   getStoredMatchId(): string | null {
@@ -63,8 +62,8 @@ class FakeMatches implements MatchRegistry {
 }
 
 class FakePublisher implements LobbyEventPublisher {
-  events: Array<{ reason: RuntimeLobbyEventReason; gameId: string; status: RuntimeGameStatus }> = [];
-  publish(reason: RuntimeLobbyEventReason, gameId: string, status: RuntimeGameStatus): void {
+  events: Array<{ reason: LobbyRealtimeEventReason; gameId: string; status: GameStatus }> = [];
+  publish(reason: LobbyRealtimeEventReason, gameId: string, status: GameStatus): void {
     this.events.push({ reason, gameId, status });
   }
 }

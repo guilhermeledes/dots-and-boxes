@@ -1,16 +1,10 @@
 import type { MatchGameplayService } from "../../application/match-gameplay-service";
 import { matchLabel } from "../../infrastructure/nakama-match-registry";
+import { REALTIME_OPCODES } from "shared";
+import type { GameSnapshot, MoveIntent } from "shared";
+import type { PersistentMatchState } from "../../runtime/match-state";
 import {
-  OPCODE_FORFEIT_GAME,
-  OPCODE_SUBMIT_MOVE
-} from "../../runtime/types";
-import type {
-  PersistentMatchState,
-  RuntimeGameSnapshot,
-  RuntimeJsonMap,
-  RuntimeMoveIntent
-} from "../../runtime/types";
-import {
+  type JsonMap,
   messageDataToString,
   parseJsonObject,
   stringField,
@@ -73,7 +67,8 @@ export class MatchHandlerAdapter {
     _dispatcher: nkruntime.MatchDispatcher,
     _tick: number,
     state: PersistentMatchState,
-    presence: nkruntime.Presence
+    presence: nkruntime.Presence,
+    _metadata: nkruntime.JsonMap
   ): { state: PersistentMatchState; accept: boolean; rejectMessage?: string } => {
     const authorized = this.gameplay.authorizeJoin(state.gameId, presence.userId);
     return authorized.ok
@@ -141,8 +136,8 @@ export class MatchHandlerAdapter {
   ): { state: PersistentMatchState } => {
     for (let index = 0; index < matchMessages.length; index += 1) {
       const message = matchMessages[index];
-      if (message.opCode !== OPCODE_SUBMIT_MOVE) {
-        if (message.opCode === OPCODE_FORFEIT_GAME) {
+      if (message.opCode !== REALTIME_OPCODES.SUBMIT_MOVE) {
+        if (message.opCode === REALTIME_OPCODES.FORFEIT_GAME) {
           state = this.handleForfeitGameMessage(logger, dispatcher, state, message);
         }
         continue;
@@ -289,18 +284,18 @@ export class MatchHandlerAdapter {
 
 function parseSubmitMoveMessage(
   message: nkruntime.MatchMessage
-): { ok: true; intent: RuntimeMoveIntent } | { ok: false; reason: string } {
+): { ok: true; intent: MoveIntent } | { ok: false; reason: string } {
   const parsed = parseJsonObject(messageDataToString(message.data));
   if (!parsed.ok) {
     return { ok: false, reason: parsed.message };
   }
 
   const moveValue = parsed.value.move && typeof parsed.value.move === "object"
-    ? parsed.value.move as RuntimeJsonMap
+    ? parsed.value.move as JsonMap
     : parsed.value;
   const gameId = stringField(moveValue, "gameId");
   const playerId = stringField(moveValue, "playerId");
-  const edgeValue = moveValue.edge && typeof moveValue.edge === "object" ? moveValue.edge as RuntimeJsonMap : null;
+  const edgeValue = moveValue.edge && typeof moveValue.edge === "object" ? moveValue.edge as JsonMap : null;
   const knownVersion = toNumber(moveValue.knownVersion);
 
   if (!gameId || !playerId || !edgeValue || !isFinite(knownVersion)) {
@@ -347,6 +342,6 @@ function parseForfeitGameMessage(
   return { ok: true, gameId, playerId };
 }
 
-export function initialMatchState(gameId: string, snapshot: RuntimeGameSnapshot): PersistentMatchState {
+export function initialMatchState(gameId: string, snapshot: GameSnapshot): PersistentMatchState {
   return { gameId, snapshot };
 }

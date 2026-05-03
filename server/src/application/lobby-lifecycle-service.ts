@@ -6,17 +6,16 @@ import type {
 } from "../domain/contracts";
 import { Game } from "../domain/game";
 import {
-  DEFAULT_DOT_COLUMNS,
-  DEFAULT_DOT_ROWS,
+  DEFAULT_GRID_DIMENSIONS,
   MAX_GRID_DOTS,
   MIN_GRID_DOTS
-} from "../runtime/types";
+} from "shared";
+import type { GridDimensions } from "shared";
+import type { GameStorageRecord } from "../domain/game-storage";
+import type { PlayerRecord } from "../domain/player";
 import type {
-  RuntimeGameStorageRecord,
-  RuntimeGridDimensions,
-  RuntimeJsonMap,
-  RuntimePlayerRecord
-} from "../runtime/types";
+  JsonMap
+} from "../runtime/json";
 import { optionalIsoString, toNumber } from "../runtime/json";
 
 export class LobbyLifecycleService {
@@ -28,7 +27,7 @@ export class LobbyLifecycleService {
     private readonly idGenerator: () => string = createGameId
   ) {}
 
-  create(ctx: RuntimeContext, payload: RuntimeJsonMap): RuntimeJsonMap {
+  create(ctx: RuntimeContext, payload: JsonMap): JsonMap {
     const player = this.players.upsert(ctx, payload.displayName);
     const grid = gridFromPayload(payload.grid);
     const now = new Date().toISOString();
@@ -47,11 +46,11 @@ export class LobbyLifecycleService {
     };
   }
 
-  list(ctx: RuntimeContext, payload: RuntimeJsonMap, limit: number): RuntimeJsonMap {
+  list(ctx: RuntimeContext, payload: JsonMap, limit: number): JsonMap {
     const player = ctx.userId ? this.players.upsert(ctx, payload.displayName) : null;
     const rows = this.games.listLobbyGames(player ? player.id : undefined, limit);
-    const openGames: RuntimeJsonMap[] = [];
-    const myGames: RuntimeJsonMap[] = [];
+    const openGames: JsonMap[] = [];
+    const myGames: JsonMap[] = [];
 
     appendSummaries(openGames, rows.openGames, this.matches);
     appendSummaries(myGames, rows.myGames, this.matches);
@@ -61,9 +60,9 @@ export class LobbyLifecycleService {
 
   join(
     ctx: RuntimeContext,
-    payload: RuntimeJsonMap,
+    payload: JsonMap,
     gameId: string
-  ): { ok: true; response: RuntimeJsonMap; player: RuntimePlayerRecord; startedGame: boolean } | { ok: false; code: string; message: string } {
+  ): { ok: true; response: JsonMap; player: PlayerRecord; startedGame: boolean } | { ok: false; code: string; message: string } {
     const player = this.players.upsert(ctx, payload.displayName);
     const record = this.games.load(gameId);
     if (!record) {
@@ -104,10 +103,10 @@ export class LobbyLifecycleService {
 
   rejoin(
     ctx: RuntimeContext,
-    payload: RuntimeJsonMap,
+    payload: JsonMap,
     gameId: string,
     previousMatchId?: string | null
-  ): { ok: true; response: RuntimeJsonMap; player: RuntimePlayerRecord } | { ok: false; code: string; message: string } {
+  ): { ok: true; response: JsonMap; player: PlayerRecord } | { ok: false; code: string; message: string } {
     const player = this.players.upsert(ctx, payload.displayName);
     const record = this.games.load(gameId);
     if (!record) {
@@ -142,9 +141,9 @@ export class LobbyLifecycleService {
 
   cancel(
     ctx: RuntimeContext,
-    payload: RuntimeJsonMap,
+    payload: JsonMap,
     gameId: string
-  ): { ok: true; response: RuntimeJsonMap; player: RuntimePlayerRecord } | { ok: false; code: string; message: string } {
+  ): { ok: true; response: JsonMap; player: PlayerRecord } | { ok: false; code: string; message: string } {
     const player = this.players.upsert(ctx, payload.displayName);
     const record = this.games.load(gameId);
     if (!record) {
@@ -171,8 +170,8 @@ export class LobbyLifecycleService {
 }
 
 function appendSummaries(
-  target: RuntimeJsonMap[],
-  records: RuntimeGameStorageRecord[],
+  target: JsonMap[],
+  records: GameStorageRecord[],
   matches: MatchRegistry
 ): void {
   for (let index = 0; index < records.length; index += 1) {
@@ -181,7 +180,7 @@ function appendSummaries(
   }
 }
 
-function gameSummaryFromRecord(record: RuntimeGameStorageRecord, matchId: string): RuntimeJsonMap {
+function gameSummaryFromRecord(record: GameStorageRecord, matchId: string): JsonMap {
   return {
     gameId: record.value.gameId,
     matchId,
@@ -197,13 +196,13 @@ function gameSummaryFromRecord(record: RuntimeGameStorageRecord, matchId: string
   };
 }
 
-export function gridFromPayload(value: unknown): RuntimeGridDimensions {
-  const grid = value && typeof value === "object" ? value as RuntimeJsonMap : {};
+export function gridFromPayload(value: unknown): GridDimensions {
+  const grid = value && typeof value === "object" ? value as JsonMap : {};
   const dotRows = toNumber(grid.dotRows);
   const dotColumns = toNumber(grid.dotColumns);
 
   if (!isValidGridSize(dotRows) || !isValidGridSize(dotColumns)) {
-    return { dotRows: DEFAULT_DOT_ROWS, dotColumns: DEFAULT_DOT_COLUMNS };
+    return { ...DEFAULT_GRID_DIMENSIONS };
   }
 
   return { dotRows, dotColumns };

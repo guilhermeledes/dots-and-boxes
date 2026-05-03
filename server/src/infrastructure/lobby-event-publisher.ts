@@ -1,13 +1,10 @@
 import type { LobbyEventPublisher } from "../domain/contracts";
-import type {
-  RuntimeGameStatus,
-  RuntimeLobbyEventReason,
-  RuntimeJsonMap
-} from "../runtime/types";
+import type { GameStatus, LobbyRealtimeEventReason } from "shared";
+import type { JsonMap } from "../runtime/json";
 import {
   LOBBY_STREAM_LABEL,
   LOBBY_STREAM_MODE
-} from "../runtime/types";
+} from "../runtime/constants";
 import { stringifyJson } from "../runtime/json";
 
 const LOBBY_STREAM: nkruntime.Stream = {
@@ -18,8 +15,8 @@ const LOBBY_STREAM: nkruntime.Stream = {
 export class NakamaLobbyEventPublisher implements LobbyEventPublisher {
   constructor(private readonly nk: Nakama) {}
 
-  publish(reason: RuntimeLobbyEventReason, gameId: string, status: RuntimeGameStatus): void {
-    const event: RuntimeJsonMap = {
+  publish(reason: LobbyRealtimeEventReason, gameId: string, status: GameStatus): void {
+    const event: JsonMap = {
       type: "lobby_realtime_event",
       reason,
       gameId,

@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  OPCODE_GAME_COMPLETED,
-  OPCODE_GAME_SNAPSHOT,
-  OPCODE_MOVE_REJECTED,
-  OPCODE_PLAYER_PRESENCE
-} from "../../runtime/types";
-import type { RuntimeGameSnapshot } from "../../runtime/types";
+import { REALTIME_OPCODES } from "shared";
+import type { GameSnapshot } from "shared";
 import { MatchMessagePublisher } from "./match-message-publisher";
 
 function dispatcher(messages: Array<{ opcode: number; payload: unknown; presences: nkruntime.Presence[] | null }>): nkruntime.MatchDispatcher {
@@ -16,7 +11,7 @@ function dispatcher(messages: Array<{ opcode: number; payload: unknown; presence
   } as nkruntime.MatchDispatcher;
 }
 
-function snapshot(): RuntimeGameSnapshot {
+function snapshot(): GameSnapshot {
   return {
     gameId: "game-1",
     grid: { dotRows: 2, dotColumns: 2 },
@@ -46,12 +41,12 @@ describe("MatchMessagePublisher", () => {
 
     expect(sent).toEqual([
       {
-        opcode: OPCODE_GAME_SNAPSHOT,
+        opcode: REALTIME_OPCODES.GAME_SNAPSHOT,
         payload: { type: "game_snapshot", snapshot: finalSnapshot, reason: "move_accepted" },
         presences: null
       },
       {
-        opcode: OPCODE_GAME_COMPLETED,
+        opcode: REALTIME_OPCODES.GAME_COMPLETED,
         payload: {
           type: "game_completed",
           gameId: "game-1",
@@ -75,7 +70,7 @@ describe("MatchMessagePublisher", () => {
 
     expect(sent).toEqual([
       {
-        opcode: OPCODE_MOVE_REJECTED,
+        opcode: REALTIME_OPCODES.MOVE_REJECTED,
         payload: {
           type: "move_rejected",
           gameId: "game-1",
@@ -87,7 +82,7 @@ describe("MatchMessagePublisher", () => {
         presences: [presence]
       },
       {
-        opcode: OPCODE_PLAYER_PRESENCE,
+        opcode: REALTIME_OPCODES.PLAYER_PRESENCE,
         payload: {
           type: "player_presence",
           gameId: "game-1",

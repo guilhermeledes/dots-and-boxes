@@ -2,9 +2,9 @@ import {
   limitFromPayload,
   LobbyLifecycleService
 } from "../../application/lobby-lifecycle-service";
-import type { RuntimeJsonMap } from "../../runtime/types";
 import {
   errorToMessage,
+  type JsonMap,
   parseJsonObject,
   rpcLobbyError,
   rpcOk,
@@ -139,11 +139,11 @@ export class LobbyRpcAdapter {
   };
 }
 
-function parsePayload(payload: string): { ok: true; value: RuntimeJsonMap } | { ok: false; message: string } {
+function parsePayload(payload: string): { ok: true; value: JsonMap } | { ok: false; message: string } {
   return parseJsonObject(payload);
 }
 
-function authenticatedRequestPlayerId(value: RuntimeJsonMap, ctx: RuntimeContext): string | false {
+function authenticatedRequestPlayerId(value: JsonMap, ctx: RuntimeContext): string | false {
   const requestedPlayerId = stringField(value, "playerId");
   if (!requestedPlayerId || requestedPlayerId === ctx.userId) {
     return requestedPlayerId || "";

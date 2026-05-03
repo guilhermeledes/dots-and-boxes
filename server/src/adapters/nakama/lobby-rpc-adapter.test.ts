@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { RuntimeJsonMap, RuntimePlayerRecord } from "../../runtime/types";
+import type { PlayerRecord } from "../../domain/player";
+import type { JsonMap } from "../../runtime/json";
 import { LobbyRpcAdapter, type LobbyRpcLifecycle } from "./lobby-rpc-adapter";
 
 const ctx = { userId: "p1", username: "Player 1" } as RuntimeContext;
@@ -8,7 +9,7 @@ const logger = {
   error: () => undefined
 } as unknown as Logger;
 
-const player: RuntimePlayerRecord = {
+const player: PlayerRecord = {
   id: "p1",
   nakamaUserId: "p1",
   displayName: "Player 1",
@@ -17,10 +18,10 @@ const player: RuntimePlayerRecord = {
 };
 
 class FakeLifecycle implements LobbyRpcLifecycle {
-  create(): RuntimeJsonMap {
+  create(): JsonMap {
     return { ok: true, gameId: "game-1", matchId: "match-1" };
   }
-  list(): RuntimeJsonMap {
+  list(): JsonMap {
     return { ok: true, openGames: [], myGames: [], games: [] };
   }
   join(): ReturnType<LobbyRpcLifecycle["join"]> {

@@ -2,17 +2,22 @@ import type { PlayerRepository } from "../domain/contracts";
 import {
   PLAYER_COLLECTION,
   SYSTEM_USER_ID
-} from "../runtime/types";
-import type {
-  RuntimePlayerRecord,
-  RuntimePlayerStorageValue
-} from "../runtime/types";
+} from "../runtime/constants";
+import type { PlayerRecord } from "../domain/player";
 import { makeNakamaError } from "../runtime/json";
+
+interface PlayerStorageValue {
+  playerId: string;
+  displayName: string;
+  nakamaUserId: string;
+  createdAt: string;
+  lastSeenAt: string;
+}
 
 export class StoragePlayerRepository implements PlayerRepository {
   constructor(private readonly nk: Nakama) {}
 
-  upsert(ctx: RuntimeContext, requestedDisplayName?: unknown): RuntimePlayerRecord {
+  upsert(ctx: RuntimeContext, requestedDisplayName?: unknown): PlayerRecord {
     if (!ctx.userId) {
       throw makeNakamaError("Authenticated Nakama user is required.", nkruntime.Codes.UNAUTHENTICATED);
     }
@@ -20,7 +25,7 @@ export class StoragePlayerRepository implements PlayerRepository {
     const now = new Date().toISOString();
     const existing = this.read(ctx.userId);
     const displayName = normalizeDisplayName(requestedDisplayName, ctx);
-    const player: RuntimePlayerStorageValue = {
+    const player: PlayerStorageValue = {
       playerId: ctx.userId,
       nakamaUserId: ctx.userId,
       displayName,
@@ -42,7 +47,7 @@ export class StoragePlayerRepository implements PlayerRepository {
     return playerStorageToRecord(player);
   }
 
-  findByNakamaUserId(nakamaUserId: string): RuntimePlayerRecord | null {
+  findByNakamaUserId(nakamaUserId: string): PlayerRecord | null {
     const player = this.read(nakamaUserId);
     return player ? playerStorageToRecord(player) : null;
   }
@@ -53,7 +58,7 @@ export class StoragePlayerRepository implements PlayerRepository {
       return;
     }
 
-    const touched: RuntimePlayerStorageValue = {
+    const touched: PlayerStorageValue = {
       playerId: existing.playerId,
       nakamaUserId: existing.nakamaUserId,
       displayName: existing.displayName,
@@ -73,7 +78,7 @@ export class StoragePlayerRepository implements PlayerRepository {
     ]);
   }
 
-  private read(playerId: string): RuntimePlayerStorageValue | null {
+  private read(playerId: string): PlayerStorageValue | null {
     const objects = this.nk.storageRead([
       {
         collection: PLAYER_COLLECTION,
@@ -86,11 +91,11 @@ export class StoragePlayerRepository implements PlayerRepository {
       return null;
     }
 
-    return objects[0].value as unknown as RuntimePlayerStorageValue;
+    return objects[0].value as unknown as PlayerStorageValue;
   }
 }
 
-function playerStorageToRecord(player: RuntimePlayerStorageValue): RuntimePlayerRecord {
+function playerStorageToRecord(player: PlayerStorageValue): PlayerRecord {
   return {
     id: player.playerId,
     displayName: player.displayName,

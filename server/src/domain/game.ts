@@ -1,30 +1,28 @@
 import { applyRuntimeMove, createRuntimeInitialSnapshot } from "../runtime/rules";
-import {
-  MAX_V1_PLAYERS
-} from "../runtime/types";
+import { MAX_V1_PLAYERS } from "../runtime/constants";
 import type {
-  RuntimeGameResult,
-  RuntimeGameSnapshot,
-  RuntimeGameStorageValue,
-  RuntimeGridDimensions,
-  RuntimeMoveAcceptedResult,
-  RuntimeMoveIntent,
-  RuntimePlayerRecord,
-  RuntimePlayerSeat,
-  RuntimeScoreByPlayerId
-} from "../runtime/types";
+  GameResult,
+  GameSnapshot,
+  GridDimensions,
+  MoveAcceptedResult,
+  MoveIntent,
+  PlayerSeat,
+  ScoreByPlayerId
+} from "shared";
 import type { GameCommandResult, SubmitMoveResult } from "./contracts";
+import type { GameStorageValue } from "./game-storage";
+import type { PlayerRecord } from "./player";
 
 export class Game {
-  private constructor(private readonly value: RuntimeGameStorageValue) {}
+  private constructor(private readonly value: GameStorageValue) {}
 
   static createWaiting(
     gameId: string,
-    player: RuntimePlayerRecord,
-    grid: RuntimeGridDimensions,
+    player: PlayerRecord,
+    grid: GridDimensions,
     now: string
-  ): { game: Game; playerSeat: RuntimePlayerSeat } {
-    const playerSeat: RuntimePlayerSeat = {
+  ): { game: Game; playerSeat: PlayerSeat } {
+    const playerSeat: PlayerSeat = {
       playerId: player.id,
       seatIndex: 0,
       displayName: player.displayName,
@@ -33,7 +31,7 @@ export class Game {
       lastSeenAt: now
     };
     const snapshot = createRuntimeInitialSnapshot(gameId, grid, [playerSeat], "waiting", now);
-    const value: RuntimeGameStorageValue = {
+    const value: GameStorageValue = {
       gameId,
       status: "waiting",
       grid: { dotRows: grid.dotRows, dotColumns: grid.dotColumns },
@@ -48,22 +46,22 @@ export class Game {
     return { game: new Game(value), playerSeat };
   }
 
-  static fromStorage(value: RuntimeGameStorageValue): Game {
+  static fromStorage(value: GameStorageValue): Game {
     return new Game(value);
   }
 
-  toStorage(): RuntimeGameStorageValue {
+  toStorage(): GameStorageValue {
     return this.value;
   }
 
-  get snapshot(): RuntimeGameSnapshot {
+  get snapshot(): GameSnapshot {
     return this.value.snapshot;
   }
 
   seatPlayer(
-    player: RuntimePlayerRecord,
+    player: PlayerRecord,
     now: string
-  ): GameCommandResult<{ playerSeat: RuntimePlayerSeat; snapshot: RuntimeGameSnapshot; startedGame: boolean }> {
+  ): GameCommandResult<{ playerSeat: PlayerSeat; snapshot: GameSnapshot; startedGame: boolean }> {
     if (this.value.status === "completed" || this.value.status === "canceled") {
       return { ok: false, code: "game_already_finished", message: "Game is already finished." };
     }
@@ -87,7 +85,7 @@ export class Game {
       return { ok: false, code: "game_full", message: "Game is full." };
     }
 
-    const playerSeat: RuntimePlayerSeat = {
+    const playerSeat: PlayerSeat = {
       playerId: player.id,
       seatIndex: this.value.playerSeats.length,
       displayName: player.displayName,
@@ -115,9 +113,9 @@ export class Game {
   }
 
   rejoinSeat(
-    player: RuntimePlayerRecord,
+    player: PlayerRecord,
     now: string
-  ): GameCommandResult<{ playerSeat: RuntimePlayerSeat; snapshot: RuntimeGameSnapshot }> {
+  ): GameCommandResult<{ playerSeat: PlayerSeat; snapshot: GameSnapshot }> {
     if (this.value.status === "completed" || this.value.status === "canceled") {
       return { ok: false, code: "game_already_finished", message: "Game is already finished." };
     }
@@ -160,15 +158,15 @@ export class Game {
     return { ok: true };
   }
 
-  connectSeat(playerId: string, now: string): RuntimePlayerSeat | null {
+  connectSeat(playerId: string, now: string): PlayerSeat | null {
     return this.updateSeatConnection(playerId, true, now);
   }
 
-  disconnectSeat(playerId: string, now: string): RuntimePlayerSeat | null {
+  disconnectSeat(playerId: string, now: string): PlayerSeat | null {
     return this.updateSeatConnection(playerId, false, now);
   }
 
-  applyMove(intent: RuntimeMoveIntent, now: string): SubmitMoveResult {
+  applyMove(intent: MoveIntent, now: string): SubmitMoveResult {
     const result = applyRuntimeMove(this.value.snapshot, intent, now);
     if (result.status === "rejected") {
       return { ok: false, ...result };
@@ -181,7 +179,7 @@ export class Game {
   completeByForfeit(
     forfeitedPlayerId: string,
     now: string
-  ): GameCommandResult<{ snapshot: RuntimeGameSnapshot; result: RuntimeGameResult }> {
+  ): GameCommandResult<{ snapshot: GameSnapshot; result: GameResult }> {
     if (this.value.status === "completed" || this.value.status === "canceled") {
       return { ok: false, code: "game_already_finished", message: "Game is already finished." };
     }
@@ -208,7 +206,7 @@ export class Game {
     snapshot.playerSeats = copyPlayerSeats(this.value.playerSeats);
     snapshot.scores = copyScores(this.value.scores);
 
-    const result: RuntimeGameResult = {
+    const result: GameResult = {
       winnerPlayerId: winnerSeat.playerId,
       draw: false,
       finalScores: copyScores(snapshot.scores),
@@ -238,8 +236,8 @@ export class Game {
       this.value.snapshot.currentTurnPlayerId || this.value.playerSeats[0].playerId;
   }
 
-  private updateSeatConnection(playerId: string, connected: boolean, now: string): RuntimePlayerSeat | null {
-    let updatedSeat: RuntimePlayerSeat | null = null;
+  private updateSeatConnection(playerId: string, connected: boolean, now: string): PlayerSeat | null {
+    let updatedSeat: PlayerSeat | null = null;
     for (let index = 0; index < this.value.playerSeats.length; index += 1) {
       if (this.value.playerSeats[index].playerId !== playerId) {
         continue;
@@ -262,7 +260,7 @@ export class Game {
     return updatedSeat;
   }
 
-  private persistAcceptedMove(accepted: RuntimeMoveAcceptedResult): void {
+  private persistAcceptedMove(accepted: MoveAcceptedResult): void {
     const snapshot = cloneSnapshot(accepted.snapshot);
     const scores = copyScores(snapshot.scores);
 
@@ -282,7 +280,7 @@ export class Game {
   }
 }
 
-function ensureScores(scores: RuntimeScoreByPlayerId, seats: RuntimePlayerSeat[]): RuntimeScoreByPlayerId {
+function ensureScores(scores: ScoreByPlayerId, seats: PlayerSeat[]): ScoreByPlayerId {
   const nextScores = copyScores(scores);
   for (let index = 0; index < seats.length; index += 1) {
     if (nextScores[seats[index].playerId] === undefined) {
@@ -293,7 +291,7 @@ function ensureScores(scores: RuntimeScoreByPlayerId, seats: RuntimePlayerSeat[]
   return nextScores;
 }
 
-function findSeat(seats: RuntimePlayerSeat[], playerId: string): RuntimePlayerSeat | null {
+function findSeat(seats: PlayerSeat[], playerId: string): PlayerSeat | null {
   for (let index = 0; index < seats.length; index += 1) {
     if (seats[index].playerId === playerId) {
       return { ...seats[index] };
@@ -303,7 +301,7 @@ function findSeat(seats: RuntimePlayerSeat[], playerId: string): RuntimePlayerSe
   return null;
 }
 
-function firstOtherSeat(seats: RuntimePlayerSeat[], playerId: string): RuntimePlayerSeat | null {
+function firstOtherSeat(seats: PlayerSeat[], playerId: string): PlayerSeat | null {
   for (let index = 0; index < seats.length; index += 1) {
     if (seats[index].playerId !== playerId) {
       return { ...seats[index] };
@@ -313,7 +311,7 @@ function firstOtherSeat(seats: RuntimePlayerSeat[], playerId: string): RuntimePl
   return null;
 }
 
-export function cloneSnapshot(snapshot: RuntimeGameSnapshot): RuntimeGameSnapshot {
+export function cloneSnapshot(snapshot: GameSnapshot): GameSnapshot {
   return {
     gameId: snapshot.gameId,
     grid: { dotRows: snapshot.grid.dotRows, dotColumns: snapshot.grid.dotColumns },
@@ -332,8 +330,8 @@ export function cloneSnapshot(snapshot: RuntimeGameSnapshot): RuntimeGameSnapsho
   };
 }
 
-export function copyPlayerSeats(playerSeats: RuntimePlayerSeat[] | undefined): RuntimePlayerSeat[] {
-  const seats: RuntimePlayerSeat[] = [];
+export function copyPlayerSeats(playerSeats: PlayerSeat[] | undefined): PlayerSeat[] {
+  const seats: PlayerSeat[] = [];
   const seatList = playerSeats || [];
   for (let index = 0; index < seatList.length; index += 1) {
     seats.push({ ...seatList[index] });
@@ -342,17 +340,17 @@ export function copyPlayerSeats(playerSeats: RuntimePlayerSeat[] | undefined): R
   return seats;
 }
 
-export function copyScores(scores: RuntimeScoreByPlayerId | undefined): RuntimeScoreByPlayerId {
-  const copiedScores: RuntimeScoreByPlayerId = {};
+export function copyScores(scores: ScoreByPlayerId | undefined): ScoreByPlayerId {
+  const copiedScores: ScoreByPlayerId = {};
   const playerIds = Object.keys(scores || {});
   for (let index = 0; index < playerIds.length; index += 1) {
-    copiedScores[playerIds[index]] = (scores as RuntimeScoreByPlayerId)[playerIds[index]];
+    copiedScores[playerIds[index]] = (scores as ScoreByPlayerId)[playerIds[index]];
   }
 
   return copiedScores;
 }
 
-export function copyGameResult(result: RuntimeGameResult): RuntimeGameResult {
+export function copyGameResult(result: GameResult): GameResult {
   return {
     winnerPlayerId: result.winnerPlayerId,
     draw: result.draw,
@@ -364,8 +362,8 @@ export function copyGameResult(result: RuntimeGameResult): RuntimeGameResult {
   };
 }
 
-function copyMoves(moves: RuntimeGameStorageValue["moves"] | undefined): RuntimeGameStorageValue["moves"] {
-  const copiedMoves: RuntimeGameStorageValue["moves"] = [];
+function copyMoves(moves: GameStorageValue["moves"] | undefined): GameStorageValue["moves"] {
+  const copiedMoves: GameStorageValue["moves"] = [];
   const moveList = moves || [];
   for (let index = 0; index < moveList.length; index += 1) {
     copiedMoves.push({

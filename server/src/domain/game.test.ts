@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { Game } from "./game";
-import type { RuntimePlayerRecord } from "../runtime/types";
+import type { PlayerRecord } from "./player";
 
 const NOW = "2026-05-03T10:00:00.000Z";
 const NEXT = "2026-05-03T10:01:00.000Z";
 
-function player(id: string): RuntimePlayerRecord {
+function player(id: string): PlayerRecord {
   return {
     id,
     nakamaUserId: id,

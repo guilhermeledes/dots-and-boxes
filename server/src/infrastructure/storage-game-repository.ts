@@ -6,22 +6,18 @@ import {
   copyScores
 } from "../domain/game";
 import {
-  DEFAULT_DOT_COLUMNS,
-  DEFAULT_DOT_ROWS,
   GAME_COLLECTION,
   MAX_V1_PLAYERS,
   SYSTEM_USER_ID
-} from "../runtime/types";
-import type {
-  RuntimeGameStorageRecord,
-  RuntimeGameStorageValue
-} from "../runtime/types";
+} from "../runtime/constants";
+import { DEFAULT_GRID_DIMENSIONS } from "shared";
+import type { GameStorageRecord, GameStorageValue } from "../domain/game-storage";
 import { makeNakamaError } from "../runtime/json";
 
 export class StorageGameRepository implements GameRepository {
   constructor(private readonly nk: Nakama) {}
 
-  create(game: RuntimeGameStorageValue): void {
+  create(game: GameStorageValue): void {
     this.nk.storageWrite([
       {
         collection: GAME_COLLECTION,
@@ -35,7 +31,7 @@ export class StorageGameRepository implements GameRepository {
     ]);
   }
 
-  load(gameId: string): RuntimeGameStorageRecord | null {
+  load(gameId: string): GameStorageRecord | null {
     const objects = this.nk.storageRead([
       {
         collection: GAME_COLLECTION,
@@ -49,12 +45,12 @@ export class StorageGameRepository implements GameRepository {
     }
 
     return {
-      value: normalizeGameValue(objects[0].value as unknown as RuntimeGameStorageValue),
+      value: normalizeGameValue(objects[0].value as unknown as GameStorageValue),
       version: objects[0].version
     };
   }
 
-  require(gameId: string): RuntimeGameStorageRecord {
+  require(gameId: string): GameStorageRecord {
     const record = this.load(gameId);
     if (!record) {
       throw makeNakamaError("Game was not found.", nkruntime.Codes.NOT_FOUND);
@@ -63,7 +59,7 @@ export class StorageGameRepository implements GameRepository {
     return record;
   }
 
-  save(record: RuntimeGameStorageRecord): void {
+  save(record: GameStorageRecord): void {
     this.nk.storageWrite([
       {
         collection: GAME_COLLECTION,
@@ -80,10 +76,10 @@ export class StorageGameRepository implements GameRepository {
   listLobbyGames(
     playerId: string | undefined,
     limit: number
-  ): { openGames: RuntimeGameStorageRecord[]; myGames: RuntimeGameStorageRecord[] } {
+  ): { openGames: GameStorageRecord[]; myGames: GameStorageRecord[] } {
     const records = this.listRecords();
-    const openGames: RuntimeGameStorageRecord[] = [];
-    const myGames: RuntimeGameStorageRecord[] = [];
+    const openGames: GameStorageRecord[] = [];
+    const myGames: GameStorageRecord[] = [];
 
     for (let index = 0; index < records.length; index += 1) {
       const record = records[index];
@@ -125,8 +121,8 @@ export class StorageGameRepository implements GameRepository {
     this.save(record);
   }
 
-  private listRecords(): RuntimeGameStorageRecord[] {
-    const records: RuntimeGameStorageRecord[] = [];
+  private listRecords(): GameStorageRecord[] {
+    const records: GameStorageRecord[] = [];
     let cursor: string | undefined;
     let pageCount = 0;
 
@@ -135,7 +131,7 @@ export class StorageGameRepository implements GameRepository {
       const objects = page.objects || [];
       for (let index = 0; index < objects.length; index += 1) {
         records.push({
-          value: normalizeGameValue(objects[index].value as unknown as RuntimeGameStorageValue),
+          value: normalizeGameValue(objects[index].value as unknown as GameStorageValue),
           version: objects[index].version
         });
       }
@@ -147,11 +143,11 @@ export class StorageGameRepository implements GameRepository {
   }
 }
 
-export function normalizeGameValue(value: RuntimeGameStorageValue): RuntimeGameStorageValue {
+export function normalizeGameValue(value: GameStorageValue): GameStorageValue {
   return {
     gameId: value.gameId,
     status: value.status,
-    grid: value.grid || { dotRows: DEFAULT_DOT_ROWS, dotColumns: DEFAULT_DOT_COLUMNS },
+    grid: value.grid || { ...DEFAULT_GRID_DIMENSIONS },
     playerSeats: copyPlayerSeats(value.playerSeats),
     scores: copyScores(value.scores),
     snapshot: cloneSnapshot(value.snapshot),
@@ -165,8 +161,8 @@ export function normalizeGameValue(value: RuntimeGameStorageValue): RuntimeGameS
   };
 }
 
-function copyMoves(moves: RuntimeGameStorageValue["moves"] | undefined): RuntimeGameStorageValue["moves"] {
-  const copiedMoves: RuntimeGameStorageValue["moves"] = [];
+function copyMoves(moves: GameStorageValue["moves"] | undefined): GameStorageValue["moves"] {
+  const copiedMoves: GameStorageValue["moves"] = [];
   const moveList = moves || [];
   for (let index = 0; index < moveList.length; index += 1) {
     copiedMoves.push({
@@ -182,11 +178,11 @@ function copyMoves(moves: RuntimeGameStorageValue["moves"] | undefined): Runtime
   return copiedMoves;
 }
 
-function sortByUpdatedAtDescending(left: RuntimeGameStorageRecord, right: RuntimeGameStorageRecord): number {
+function sortByUpdatedAtDescending(left: GameStorageRecord, right: GameStorageRecord): number {
   return right.value.updatedAt.localeCompare(left.value.updatedAt);
 }
 
-function findSeat(seats: RuntimeGameStorageValue["playerSeats"], playerId: string): boolean {
+function findSeat(seats: GameStorageValue["playerSeats"], playerId: string): boolean {
   for (let index = 0; index < seats.length; index += 1) {
     if (seats[index].playerId === playerId) {
       return true;

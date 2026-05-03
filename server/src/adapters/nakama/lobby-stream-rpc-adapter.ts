@@ -1,7 +1,7 @@
 import {
   LOBBY_STREAM_LABEL,
   LOBBY_STREAM_MODE
-} from "../../runtime/types";
+} from "../../runtime/constants";
 import {
   makeNakamaError,
   rpcOk

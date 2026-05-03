@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
-import {
-  MATCH_MODULE_NAME,
-  RPC_CANCEL_GAME,
-  RPC_CREATE_GAME,
-  RPC_JOIN_GAME,
-  RPC_JOIN_LOBBY,
-  RPC_LEAVE_LOBBY,
-  RPC_LIST_GAMES,
-  RPC_REJOIN_GAME
-} from "../../runtime/types";
+import { LOBBY_RPC_IDS } from "shared";
+import { MATCH_MODULE_NAME } from "../../runtime/constants";
 import type { RuntimeAdapterFactory } from "./runtime-module";
+import {
+  dotsMatchInit,
+  dotsMatchJoin,
+  dotsMatchJoinAttempt,
+  dotsMatchLeave,
+  dotsMatchLoop,
+  dotsMatchSignal,
+  dotsMatchTerminate
+} from "./match-handler-functions";
 import { NakamaRuntimeModule } from "./runtime-module";
 
 function noopRpc(): string {
@@ -41,20 +42,28 @@ describe("NakamaRuntimeModule", () => {
       },
       registerMatch: (name: string, registeredHandler: nkruntime.MatchHandler) => {
         registeredMatches.push(name);
-        expect(registeredHandler).toBe(handler);
+        expect(registeredHandler).toEqual({
+          matchInit: dotsMatchInit,
+          matchJoinAttempt: dotsMatchJoinAttempt,
+          matchJoin: dotsMatchJoin,
+          matchLeave: dotsMatchLeave,
+          matchLoop: dotsMatchLoop,
+          matchTerminate: dotsMatchTerminate,
+          matchSignal: dotsMatchSignal
+        });
       }
     } as Initializer;
 
     new NakamaRuntimeModule(factory).register({ info: () => undefined } as unknown as Logger, initializer);
 
     expect(registeredRpcs).toEqual([
-      RPC_CREATE_GAME,
-      RPC_LIST_GAMES,
-      RPC_JOIN_GAME,
-      RPC_REJOIN_GAME,
-      RPC_CANCEL_GAME,
-      RPC_JOIN_LOBBY,
-      RPC_LEAVE_LOBBY
+      LOBBY_RPC_IDS.CREATE_GAME,
+      LOBBY_RPC_IDS.LIST_GAMES,
+      LOBBY_RPC_IDS.JOIN_GAME,
+      LOBBY_RPC_IDS.REJOIN_GAME,
+      LOBBY_RPC_IDS.CANCEL_GAME,
+      LOBBY_RPC_IDS.JOIN_LOBBY,
+      LOBBY_RPC_IDS.LEAVE_LOBBY
     ]);
     expect(registeredMatches).toEqual([MATCH_MODULE_NAME]);
   });

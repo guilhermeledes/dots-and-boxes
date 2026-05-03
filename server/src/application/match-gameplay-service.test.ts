@@ -7,24 +7,23 @@ import type {
   PlayerRepository
 } from "../domain/contracts";
 import type {
-  RuntimeGameStatus,
-  RuntimeGameStorageRecord,
-  RuntimeGameStorageValue,
-  RuntimeLobbyEventReason,
-  RuntimePlayerRecord
-} from "../runtime/types";
+  GameStatus,
+  LobbyRealtimeEventReason
+} from "shared";
+import type { GameStorageRecord, GameStorageValue } from "../domain/game-storage";
+import type { PlayerRecord } from "../domain/player";
 
 const NOW = "2026-05-03T10:00:00.000Z";
 
-function player(id: string): RuntimePlayerRecord {
+function player(id: string): PlayerRecord {
   return { id, nakamaUserId: id, displayName: id, createdAt: NOW, lastSeenAt: NOW };
 }
 
 class FakePlayers implements PlayerRepository {
-  upsert(): RuntimePlayerRecord {
+  upsert(): PlayerRecord {
     return player("p1");
   }
-  findByNakamaUserId(nakamaUserId: string): RuntimePlayerRecord | null {
+  findByNakamaUserId(nakamaUserId: string): PlayerRecord | null {
     return nakamaUserId === "p1" || nakamaUserId === "p2" ? player(nakamaUserId) : null;
   }
   touch(): void {}
@@ -32,7 +31,7 @@ class FakePlayers implements PlayerRepository {
 
 class FakeGames implements GameRepository {
   saves = 0;
-  record: RuntimeGameStorageRecord;
+  record: GameStorageRecord;
 
   constructor() {
     const created = Game.createWaiting("game-1", player("p1"), { dotRows: 2, dotColumns: 2 }, NOW);
@@ -40,20 +39,20 @@ class FakeGames implements GameRepository {
     this.record = { value: created.game.toStorage(), version: "v1" };
   }
 
-  create(game: RuntimeGameStorageValue): void {
+  create(game: GameStorageValue): void {
     this.record = { value: game, version: "v1" };
   }
-  load(): RuntimeGameStorageRecord | null {
+  load(): GameStorageRecord | null {
     return this.record;
   }
-  require(): RuntimeGameStorageRecord {
+  require(): GameStorageRecord {
     return this.record;
   }
-  save(record: RuntimeGameStorageRecord): void {
+  save(record: GameStorageRecord): void {
     this.saves += 1;
     this.record = record;
   }
-  listLobbyGames(): { openGames: RuntimeGameStorageRecord[]; myGames: RuntimeGameStorageRecord[] } {
+  listLobbyGames(): { openGames: GameStorageRecord[]; myGames: GameStorageRecord[] } {
     return { openGames: [], myGames: [] };
   }
   getStoredMatchId(): string | null {
@@ -63,8 +62,8 @@ class FakeGames implements GameRepository {
 }
 
 class FakePublisher implements LobbyEventPublisher {
-  events: Array<{ reason: RuntimeLobbyEventReason; gameId: string; status: RuntimeGameStatus }> = [];
-  publish(reason: RuntimeLobbyEventReason, gameId: string, status: RuntimeGameStatus): void {
+  events: Array<{ reason: LobbyRealtimeEventReason; gameId: string; status: GameStatus }> = [];
+  publish(reason: LobbyRealtimeEventReason, gameId: string, status: GameStatus): void {
     this.events.push({ reason, gameId, status });
   }
 }

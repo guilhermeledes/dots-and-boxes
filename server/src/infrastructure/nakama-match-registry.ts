@@ -1,5 +1,5 @@
 import type { GameRepository, MatchRegistry } from "../domain/contracts";
-import { MATCH_MODULE_NAME } from "../runtime/types";
+import { MATCH_MODULE_NAME } from "../runtime/constants";
 import { stringifyJson } from "../runtime/json";
 
 export class NakamaMatchRegistry implements MatchRegistry {

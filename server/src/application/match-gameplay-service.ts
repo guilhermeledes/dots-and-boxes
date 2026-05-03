@@ -5,13 +5,13 @@ import type {
 } from "../domain/contracts";
 import { Game } from "../domain/game";
 import type {
-  RuntimeConnectionStatus,
-  RuntimeGameSnapshot,
-  RuntimeMoveIntent,
-  RuntimeMoveRejectedCode,
-  RuntimePlayerRecord,
-  RuntimePlayerSeat
-} from "../runtime/types";
+  PlayerConnectionStatus,
+  GameSnapshot,
+  MoveIntent,
+  MoveRejectedCode,
+  PlayerSeat
+} from "shared";
+import type { PlayerRecord } from "../domain/player";
 
 export class MatchGameplayService {
   constructor(
@@ -20,14 +20,14 @@ export class MatchGameplayService {
     private readonly lobbyEvents: LobbyEventPublisher
   ) {}
 
-  initialize(gameId: string): RuntimeGameSnapshot {
+  initialize(gameId: string): GameSnapshot {
     return this.games.require(gameId).value.snapshot;
   }
 
   authorizeJoin(
     gameId: string,
     nakamaUserId: string
-  ): { ok: true; player: RuntimePlayerRecord; seat: RuntimePlayerSeat; snapshot: RuntimeGameSnapshot } | { ok: false; message: string } {
+  ): { ok: true; player: PlayerRecord; seat: PlayerSeat; snapshot: GameSnapshot } | { ok: false; message: string } {
     const player = this.players.findByNakamaUserId(nakamaUserId);
     if (!player) {
       return { ok: false, message: "Player is not registered." };
@@ -49,21 +49,21 @@ export class MatchGameplayService {
   connect(
     gameId: string,
     nakamaUserId: string
-  ): { ok: true; player: RuntimePlayerRecord; snapshot: RuntimeGameSnapshot } | { ok: false } {
+  ): { ok: true; player: PlayerRecord; snapshot: GameSnapshot } | { ok: false } {
     return this.updateConnection(gameId, nakamaUserId, true);
   }
 
   disconnect(
     gameId: string,
     nakamaUserId: string
-  ): { ok: true; player: RuntimePlayerRecord; snapshot: RuntimeGameSnapshot } | { ok: false } {
+  ): { ok: true; player: PlayerRecord; snapshot: GameSnapshot } | { ok: false } {
     return this.updateConnection(gameId, nakamaUserId, false);
   }
 
   submitMove(
     gameId: string,
     senderNakamaUserId: string,
-    intent: RuntimeMoveIntent
+    intent: MoveIntent
   ): SubmitMoveServiceResult {
     if (intent.gameId !== gameId) {
       return rejected(intent.playerId, "invalid_message", "Move intent gameId does not match this match.", 0);
@@ -144,7 +144,7 @@ export class MatchGameplayService {
     gameId: string,
     nakamaUserId: string,
     connected: boolean
-  ): { ok: true; player: RuntimePlayerRecord; snapshot: RuntimeGameSnapshot } | { ok: false } {
+  ): { ok: true; player: PlayerRecord; snapshot: GameSnapshot } | { ok: false } {
     const player = this.players.findByNakamaUserId(nakamaUserId);
     if (!player) {
       return { ok: false };
@@ -173,7 +173,7 @@ export class MatchGameplayService {
 export type SubmitMoveServiceResult =
   | {
       ok: true;
-      snapshot: RuntimeGameSnapshot;
+      snapshot: GameSnapshot;
       move: { sequence: number };
       completedBoxes: unknown[];
       gameResult?: {
@@ -186,7 +186,7 @@ export type SubmitMoveServiceResult =
 export type ForfeitServiceResult =
   | {
       ok: true;
-      snapshot: RuntimeGameSnapshot;
+      snapshot: GameSnapshot;
       result: {
         finalScores: { [playerId: string]: number };
         moveCount: number;
@@ -197,23 +197,23 @@ export type ForfeitServiceResult =
 export interface RejectedServiceResult {
   ok: false;
   playerId: string;
-  code: RuntimeMoveRejectedCode;
+  code: MoveRejectedCode;
   reason: string;
   currentVersion: number;
-  snapshot?: RuntimeGameSnapshot;
+  snapshot?: GameSnapshot;
 }
 
 function rejected(
   playerId: string,
-  code: RuntimeMoveRejectedCode,
+  code: MoveRejectedCode,
   reason: string,
   currentVersion: number,
-  snapshot?: RuntimeGameSnapshot
+  snapshot?: GameSnapshot
 ): RejectedServiceResult {
   return { ok: false, playerId, code, reason, currentVersion, snapshot };
 }
 
-function findSeat(seats: RuntimePlayerSeat[], playerId: string): RuntimePlayerSeat | null {
+function findSeat(seats: PlayerSeat[], playerId: string): PlayerSeat | null {
   for (let index = 0; index < seats.length; index += 1) {
     if (seats[index].playerId === playerId) {
       return { ...seats[index] };
@@ -223,7 +223,7 @@ function findSeat(seats: RuntimePlayerSeat[], playerId: string): RuntimePlayerSe
   return null;
 }
 
-function forfeitErrorToRejectedCode(code: string): RuntimeMoveRejectedCode {
+function forfeitErrorToRejectedCode(code: string): MoveRejectedCode {
   if (
     code === "game_not_found" ||
     code === "game_not_active" ||
