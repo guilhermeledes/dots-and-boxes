@@ -2,7 +2,8 @@ import type { PlayerId, ScoreByPlayerId } from "./player";
 
 export type GameId = string;
 
-export type GameStatus = "waiting" | "active" | "completed";
+export type GameStatus = "waiting" | "active" | "completed" | "canceled";
+export type GameCompletionReason = "board_filled" | "forfeit";
 
 export interface GridDimensions {
   dotRows: number;
@@ -38,4 +39,6 @@ export interface GameResult {
   finalScores: ScoreByPlayerId;
   moveCount: number;
   completedAt: string;
+  completionReason: GameCompletionReason;
+  forfeitedPlayerId?: PlayerId;
 }

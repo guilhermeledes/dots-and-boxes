@@ -3,6 +3,8 @@ import type { MatchData, Socket } from "@heroiclabs/nakama-js";
 import type {
   CreateGameResponse,
   CreateGameSuccessResponse,
+  CancelGameResponse,
+  CancelGameSuccessResponse,
   GameId,
   GridDimensions,
   JoinGameResponse,
@@ -25,7 +27,8 @@ const RPC_IDS = {
   createGame: "create_game",
   listGames: "list_games",
   joinGame: "join_game",
-  rejoinGame: "rejoin_game"
+  rejoinGame: "rejoin_game",
+  cancelGame: "cancel_game"
 } as const;
 
 export interface PlayerSessionContext {
@@ -104,14 +107,16 @@ export class NakamaGameplayClient {
     });
   }
 
-  async listGames(playerId: PlayerId): Promise<LobbyGameSummary[]> {
+  async listGames(playerId: PlayerId): Promise<Pick<ListGamesResponse, "openGames" | "myGames">> {
     const response = await this.rpc<ListGamesResponse>(RPC_IDS.listGames, {
       playerId,
-      status: "waiting",
       limit: 20
     });
 
-    return response.games;
+    return {
+      openGames: response.openGames ?? response.games,
+      myGames: response.myGames ?? []
+    };
   }
 
   async createGame(playerId: PlayerId, grid?: GridDimensions): Promise<EnterGameContext> {
@@ -147,6 +152,15 @@ export class NakamaGameplayClient {
 
     const game = unwrapLobbyResponse<RejoinGameSuccessResponse>(response);
     return this.toEnterGameContext(game);
+  }
+
+  async cancelGame(gameId: GameId, playerId: PlayerId): Promise<CancelGameSuccessResponse> {
+    const response = await this.rpc<CancelGameResponse>(RPC_IDS.cancelGame, {
+      gameId,
+      playerId
+    });
+
+    return unwrapLobbyResponse<CancelGameSuccessResponse>(response);
   }
 
   async joinRealtimeMatch(
@@ -188,6 +202,14 @@ export class NakamaGameplayClient {
     await this.sendMatchMessage(matchId, REALTIME_OPCODES.SUBMIT_MOVE, {
       type: "submit_move",
       move: intent
+    });
+  }
+
+  async forfeitGame(gameId: GameId, playerId: PlayerId, matchId: NakamaMatchId): Promise<void> {
+    await this.sendMatchMessage(matchId, REALTIME_OPCODES.FORFEIT_GAME, {
+      type: "forfeit_game",
+      gameId,
+      playerId
     });
   }
 

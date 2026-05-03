@@ -19,8 +19,8 @@ Implemented:
 
 - `client/`: React + Vite + TypeScript browser app on port `5173`, with
   display-name login, lobby controls, configurable game grid creation,
-  local session/game recovery context, and a playable board UI backed by
-  server snapshots.
+  rejoinable game lists, explicit cancel/forfeit actions, local session
+  recovery context, and a playable board UI backed by server snapshots.
 - `server/`: modern TypeScript Nakama runtime bundled to one compatible
   JavaScript module, with lobby RPCs, authoritative match lifecycle, presence
   updates, move validation, Storage Engine snapshots, move history, and
@@ -44,6 +44,9 @@ Verified in this workspace:
   Storage Engine game state.
 - Nakama restart recovery smoke: recreate the Nakama container and rejoin the
   same active game from the latest persisted snapshot.
+- Rejoinable lifecycle behavior: disconnecting or clicking `Lobby` keeps the
+  durable seat, waiting rooms can be canceled explicitly, and active games can
+  be completed by explicit forfeit.
 - Two-browser Playwright flow: two isolated browser contexts create, join, play
   all 40 edges, synchronize after every accepted move, and show completion UI.
 - Completed outcome smoke: a fresh completed game stores final scores, move
@@ -164,9 +167,10 @@ Lobby RPC ids:
 | RPC | Purpose |
 | --- | --- |
 | `create_game` | Upserts the authenticated player, creates a durable waiting game with an optional `2..8` dot grid, seats the creator, stores the initial snapshot, and returns `gameId`, `matchId`, seat, and snapshot. |
-| `list_games` | Returns joinable waiting games with summaries and current match ids. |
+| `list_games` | Returns `openGames` for public waiting rooms and `myGames` for waiting or active games where the current player is already seated. The legacy `games` field aliases `openGames`. |
 | `join_game` | Seats the player in an existing waiting game, starts it at two seats, and returns the latest snapshot. |
 | `rejoin_game` | Restores an existing seat and returns the latest durable game context with a replaceable current `matchId`. |
+| `cancel_game` | Lets a seated player cancel a waiting room explicitly; canceled rooms stay stored but are hidden from v1 lobby lists. |
 
 Realtime opcodes are exported from `shared/src/realtime.ts`:
 
@@ -174,6 +178,7 @@ Realtime opcodes are exported from `shared/src/realtime.ts`:
 | --- | --- |
 | `1` | `join_game` |
 | `2` | `submit_move` |
+| `3` | `forfeit_game` |
 | `101` | `game_snapshot` |
 | `102` | `move_rejected` |
 | `103` | `player_presence` |
@@ -190,20 +195,28 @@ Nakama Storage Engine stores the durable game model:
 
 Accepted moves are written to the `dots_games` document before realtime
 broadcasts. A completed move updates the same document with the final snapshot,
-move history, and outcome before `game_completed` is broadcast.
+move history, `completionReason: "board_filled"`, and outcome before
+`game_completed` is broadcast. An explicit `forfeit_game` message completes an
+active game with `completionReason: "forfeit"` and the forfeiting player id
+before broadcasting `game_completed`.
 
 ## Reconnect And Recovery
 
-The client stores the Nakama session token, refresh token, durable `gameId`,
-current `matchId`, player id, display name, and device id in `localStorage`.
-On refresh, it restores or refreshes the session, calls `rejoin_game`, joins the
-current match, and renders the latest persisted snapshot. If a match id is
-stale after restart, the next lobby/rejoin call creates a fresh authoritative
-match for the durable game document.
+The client stores the Nakama session token, refresh token, player id, display
+name, device id, and the last entered game context in `localStorage`. On
+refresh, it restores or refreshes the session, lands in the lobby, and calls
+`list_games`. Waiting or active games where the player has a durable seat appear
+under **My games** with a `Rejoin` action. If a match id is stale after restart,
+the next lobby/rejoin call creates a fresh authoritative match for the durable
+game document.
 
 Disconnection handling is reconnect-first in v1. The server marks seats as
 disconnected on match leave and connected again on join, but it does not apply
-timeouts or forfeits.
+automatic timeouts. Clicking `Lobby`, refreshing, or closing the tab is treated
+as a soft disconnect and never cancels or completes the durable game. Destructive
+lifecycle changes are explicit: `Cancel room` is only available for seated
+players in waiting rooms, and `Give up` is only available for seated players in
+active games. Completed and canceled games are hidden from v1 lobby lists.
 
 ## Production Notes
 

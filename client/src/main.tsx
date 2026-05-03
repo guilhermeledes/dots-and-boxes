@@ -1,5 +1,5 @@
 import { StrictMode, useEffect, useMemo, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type {
   EdgeId,
@@ -45,6 +45,11 @@ interface AppNotice {
   message: string;
 }
 
+interface LobbyLists {
+  openGames: LobbyGameSummary[];
+  myGames: LobbyGameSummary[];
+}
+
 const playerColors = ["#216869", "#b9472b", "#7257a8", "#b58a1d"];
 
 function App() {
@@ -52,7 +57,7 @@ function App() {
   const [view, setView] = useState<ViewMode>("session");
   const [displayNameInput, setDisplayNameInput] = useState("");
   const [player, setPlayer] = useState<PlayerSessionContext | null>(null);
-  const [games, setGames] = useState<LobbyGameSummary[]>([]);
+  const [lobbyLists, setLobbyLists] = useState<LobbyLists>({ openGames: [], myGames: [] });
   const [currentGame, setCurrentGame] = useState<CurrentGame | null>(null);
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null);
   const [connectionState, setConnectionState] = useState<ConnectionState>("offline");
@@ -85,15 +90,14 @@ function App() {
 
         setPlayer(restored);
 
-        if (stored.gameId && stored.playerId) {
-          const game = await client.rejoinGame(stored.gameId, restored.playerId, stored.matchId);
-          await enterGame(game, restored);
-          setNotice({ tone: "success", message: "Rejoined saved game." });
-          return;
-        }
-
         setView("lobby");
-        await refreshGames(restored.playerId);
+        const lists = await refreshGames(restored.playerId);
+        if (lists.myGames.length > 0) {
+          setNotice({
+            tone: "info",
+            message: `${lists.myGames.length} saved game${lists.myGames.length === 1 ? "" : "s"} can be rejoined.`
+          });
+        }
       } catch (error) {
         setView("lobby");
         setNotice({ tone: "error", message: toErrorMessage(error) });
@@ -130,16 +134,19 @@ function App() {
     }
   }
 
-  async function refreshGames(playerId = player?.playerId) {
+  async function refreshGames(playerId = player?.playerId): Promise<LobbyLists> {
     if (!playerId) {
-      return;
+      return { openGames: [], myGames: [] };
     }
 
     try {
       setBusyLabel("Refreshing lobby");
-      setGames(await client.listGames(playerId));
+      const nextLists = await client.listGames(playerId);
+      setLobbyLists(nextLists);
+      return nextLists;
     } catch (error) {
       setNotice({ tone: "error", message: toErrorMessage(error) });
+      return { openGames: [], myGames: [] };
     } finally {
       setBusyLabel(null);
     }
@@ -175,6 +182,62 @@ function App() {
       setBusyLabel("Joining game");
       const game = await client.joinGame(gameId, player.playerId);
       await enterGame(game, player);
+    } catch (error) {
+      setNotice({ tone: "error", message: toErrorMessage(error) });
+    } finally {
+      setBusyLabel(null);
+    }
+  }
+
+  async function rejoinGame(gameId: GameId, matchId?: NakamaMatchId) {
+    if (!player) {
+      return;
+    }
+
+    try {
+      setBusyLabel("Rejoining game");
+      const game = await client.rejoinGame(gameId, player.playerId, matchId);
+      await enterGame(game, player);
+    } catch (error) {
+      setNotice({ tone: "error", message: toErrorMessage(error) });
+    } finally {
+      setBusyLabel(null);
+    }
+  }
+
+  async function cancelGame(gameId: GameId) {
+    if (!player) {
+      return;
+    }
+
+    try {
+      setBusyLabel("Canceling room");
+      await client.cancelGame(gameId, player.playerId);
+      setNotice({ tone: "success", message: "Room canceled." });
+      if (currentGame?.gameId === gameId) {
+        client.disconnectRealtime();
+        clearStoredGameContext();
+        setCurrentGame(null);
+        setSnapshot(null);
+        setConnectionState("offline");
+        setView("lobby");
+      }
+      await refreshGames(player.playerId);
+    } catch (error) {
+      setNotice({ tone: "error", message: toErrorMessage(error) });
+    } finally {
+      setBusyLabel(null);
+    }
+  }
+
+  async function forfeitGame() {
+    if (!player || !currentGame || !snapshot || snapshot.status !== "active") {
+      return;
+    }
+
+    try {
+      setBusyLabel("Giving up");
+      await client.forfeitGame(currentGame.gameId, player.playerId, currentGame.matchId);
     } catch (error) {
       setNotice({ tone: "error", message: toErrorMessage(error) });
     } finally {
@@ -308,11 +371,14 @@ function App() {
       {view === "lobby" && player ? (
         <LobbyPanel
           player={player}
-          games={games}
+          openGames={lobbyLists.openGames}
+          myGames={lobbyLists.myGames}
           busy={Boolean(busyLabel)}
           onCreate={createGame}
           onRefresh={() => void refreshGames()}
           onJoin={(gameId) => void joinGame(gameId)}
+          onRejoin={(gameId, matchId) => void rejoinGame(gameId, matchId)}
+          onCancel={(gameId) => void cancelGame(gameId)}
         />
       ) : null}
 
@@ -325,6 +391,8 @@ function App() {
           connectionState={connectionState}
           onEdgeClick={(edge) => void submitEdge(edge)}
           onBackToLobby={returnToLobby}
+          onCancelRoom={() => void cancelGame(snapshot.gameId)}
+          onForfeit={() => void forfeitGame()}
         />
       ) : null}
     </main>
@@ -375,18 +443,24 @@ function SessionPanel({
 
 function LobbyPanel({
   player,
-  games,
+  openGames,
+  myGames,
   busy,
   onCreate,
   onRefresh,
-  onJoin
+  onJoin,
+  onRejoin,
+  onCancel
 }: {
   player: PlayerSessionContext;
-  games: LobbyGameSummary[];
+  openGames: LobbyGameSummary[];
+  myGames: LobbyGameSummary[];
   busy: boolean;
   onCreate: (grid: GridDimensions) => void;
   onRefresh: () => void;
   onJoin: (gameId: GameId) => void;
+  onRejoin: (gameId: GameId, matchId: NakamaMatchId) => void;
+  onCancel: (gameId: GameId) => void;
 }) {
   const [grid, setGrid] = useState<GridDimensions>(DEFAULT_GRID_DIMENSIONS);
   const gridOptions = gridSizeOptions();
@@ -397,7 +471,7 @@ function LobbyPanel({
       <div className="panel lobby-actions">
         <div>
           <p className="section-label">Lobby</p>
-          <h2 id="lobby-title">Joinable games</h2>
+          <h2 id="lobby-title">Games</h2>
         </div>
         <p className="player-line">
           Playing as <strong>{player.displayName}</strong>
@@ -444,11 +518,31 @@ function LobbyPanel({
         </div>
       </div>
 
-      <div className="game-list" aria-live="polite">
-        {games.length === 0 ? (
-          <div className="empty-state">No waiting games. Create one to seat the first player.</div>
-        ) : (
-          games.map((game) => (
+      <div className="lobby-sections" aria-live="polite">
+        <GameListSection title="My games" emptyText="No saved waiting or active games.">
+          {myGames.map((game) => (
+            <article className="game-row" key={game.gameId}>
+              <div>
+                <strong>{game.grid.dotRows} x {game.grid.dotColumns}</strong>
+                <span>{game.status} · {game.playerSeats.length} / 2 seated</span>
+                <span>{localSeatConnection(game, player.playerId)}</span>
+              </div>
+              <div>
+                <button type="button" onClick={() => onRejoin(game.gameId, game.matchId)} disabled={busy}>
+                  Rejoin
+                </button>
+                {game.status === "waiting" ? (
+                  <button type="button" className="danger-button" onClick={() => onCancel(game.gameId)} disabled={busy}>
+                    Cancel room
+                  </button>
+                ) : null}
+              </div>
+            </article>
+          ))}
+        </GameListSection>
+
+        <GameListSection title="Open games" emptyText="No open waiting games. Create one to seat the first player.">
+          {openGames.map((game) => (
             <article className="game-row" key={game.gameId}>
               <div>
                 <strong>{game.grid.dotRows} x {game.grid.dotColumns}</strong>
@@ -461,8 +555,27 @@ function LobbyPanel({
                 </button>
               </div>
             </article>
-          ))
-        )}
+          ))}
+        </GameListSection>
+      </div>
+    </section>
+  );
+}
+
+function GameListSection({
+  title,
+  emptyText,
+  children
+}: {
+  title: string;
+  emptyText: string;
+  children: ReactNode[];
+}) {
+  return (
+    <section className="game-list-section">
+      <h3>{title}</h3>
+      <div className="game-list">
+        {children.length === 0 ? <div className="empty-state">{emptyText}</div> : children}
       </div>
     </section>
   );
@@ -475,7 +588,9 @@ function GamePanel({
   rejection,
   connectionState,
   onEdgeClick,
-  onBackToLobby
+  onBackToLobby,
+  onCancelRoom,
+  onForfeit
 }: {
   snapshot: GameSnapshot;
   playerId: PlayerId;
@@ -484,6 +599,8 @@ function GamePanel({
   connectionState: ConnectionState;
   onEdgeClick: (edge: EdgeId) => void;
   onBackToLobby: () => void;
+  onCancelRoom: () => void;
+  onForfeit: () => void;
 }) {
   const localSeat = snapshot.playerSeats.find((seat) => seat.playerId === playerId);
   const turnSeat = snapshot.playerSeats.find((seat) => seat.playerId === snapshot.currentTurnPlayerId);
@@ -527,6 +644,18 @@ function GamePanel({
             <strong>#{localSeat.seatIndex + 1}</strong>
             <span>{localSeat.connectionStatus}</span>
           </div>
+        ) : null}
+
+        {localSeat && snapshot.status === "waiting" ? (
+          <button type="button" className="danger-button" onClick={onCancelRoom}>
+            Cancel room
+          </button>
+        ) : null}
+
+        {localSeat && snapshot.status === "active" ? (
+          <button type="button" className="danger-button" onClick={onForfeit}>
+            Give up
+          </button>
         ) : null}
 
         {rejection ? <div className="inline-error">{rejection.reason}</div> : null}
@@ -681,7 +810,18 @@ function Notice({ notice }: { notice: AppNotice }) {
   return <div className={`notice notice-${notice.tone}`}>{notice.message}</div>;
 }
 
+function localSeatConnection(game: LobbyGameSummary, playerId: PlayerId) {
+  const seat = game.playerSeats.find((candidate) => candidate.playerId === playerId);
+  return seat ? `You are ${seat.connectionStatus}` : "No local seat";
+}
+
 function finalResultText(result: GameResult | undefined, snapshot: GameSnapshot) {
+  if (result?.completionReason === "forfeit") {
+    const forfeited = snapshot.playerSeats.find((seat) => seat.playerId === result.forfeitedPlayerId);
+    const winner = snapshot.playerSeats.find((seat) => seat.playerId === result.winnerPlayerId);
+    return `${winner?.displayName ?? "Opponent"} wins by forfeit${forfeited ? ` after ${forfeited.displayName} gave up` : ""}.`;
+  }
+
   const finalScores = result?.finalScores ?? snapshot.scores;
   const entries = Object.entries(finalScores);
   const maxScore = Math.max(...entries.map(([, score]) => score), 0);

@@ -6,6 +6,7 @@ import type { GameSnapshot, SnapshotReason } from "./snapshot";
 export const REALTIME_OPCODES = {
   JOIN_GAME: 1,
   SUBMIT_MOVE: 2,
+  FORFEIT_GAME: 3,
   GAME_SNAPSHOT: 101,
   MOVE_REJECTED: 102,
   PLAYER_PRESENCE: 103,
@@ -26,7 +27,13 @@ export interface SubmitMoveMessage {
   move: MoveIntent;
 }
 
-export type ClientToServerMessage = JoinGameMessage | SubmitMoveMessage;
+export interface ForfeitGameMessage {
+  type: "forfeit_game";
+  gameId: GameId;
+  playerId: PlayerId;
+}
+
+export type ClientToServerMessage = JoinGameMessage | SubmitMoveMessage | ForfeitGameMessage;
 
 export interface GameSnapshotMessage {
   type: "game_snapshot";
@@ -70,6 +77,7 @@ export type RealtimeMessage = ClientToServerMessage | ServerToClientMessage;
 export interface RealtimeMessageByOpcode {
   [REALTIME_OPCODES.JOIN_GAME]: JoinGameMessage;
   [REALTIME_OPCODES.SUBMIT_MOVE]: SubmitMoveMessage;
+  [REALTIME_OPCODES.FORFEIT_GAME]: ForfeitGameMessage;
   [REALTIME_OPCODES.GAME_SNAPSHOT]: GameSnapshotMessage;
   [REALTIME_OPCODES.MOVE_REJECTED]: MoveRejectedMessage;
   [REALTIME_OPCODES.PLAYER_PRESENCE]: PlayerPresenceMessage;
@@ -78,7 +86,8 @@ export interface RealtimeMessageByOpcode {
 
 export type ClientRealtimeOpcode =
   | typeof REALTIME_OPCODES.JOIN_GAME
-  | typeof REALTIME_OPCODES.SUBMIT_MOVE;
+  | typeof REALTIME_OPCODES.SUBMIT_MOVE
+  | typeof REALTIME_OPCODES.FORFEIT_GAME;
 
 export type ServerRealtimeOpcode =
   | typeof REALTIME_OPCODES.GAME_SNAPSHOT

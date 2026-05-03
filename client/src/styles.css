@@ -50,6 +50,12 @@ select:focus-visible {
   color: #172026;
 }
 
+.danger-button {
+  border-color: #7f2b18;
+  background: #7f2b18;
+  color: #fff8f5;
+}
+
 .app-shell {
   display: grid;
   align-content: start;
@@ -79,6 +85,7 @@ select:focus-visible {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
 }
@@ -91,6 +98,11 @@ h1 {
 h2 {
   font-size: 1.2rem;
   line-height: 1.15;
+}
+
+h3 {
+  font-size: 1rem;
+  line-height: 1.2;
 }
 
 .panel {
@@ -220,6 +232,8 @@ h2 {
   padding: 0 10px;
 }
 
+.lobby-sections,
+.game-list-section,
 .game-list {
   display: grid;
   align-content: start;

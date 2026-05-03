@@ -1,8 +1,9 @@
-import { rpcCreateGame, rpcJoinGame, rpcListGames, rpcRejoinGame } from "./lobby-rpcs";
+import { rpcCancelGame, rpcCreateGame, rpcJoinGame, rpcListGames, rpcRejoinGame } from "./lobby-rpcs";
 import { persistentMatchHandler } from "./match-handler";
 import {
   MATCH_MODULE_NAME,
   RPC_CREATE_GAME,
+  RPC_CANCEL_GAME,
   RPC_JOIN_GAME,
   RPC_LIST_GAMES,
   RPC_REJOIN_GAME
@@ -13,11 +14,12 @@ const InitModule: InitModule = function (_ctx, logger, _nk, initializer) {
   initializer.registerRpc(RPC_LIST_GAMES, rpcListGames);
   initializer.registerRpc(RPC_JOIN_GAME, rpcJoinGame);
   initializer.registerRpc(RPC_REJOIN_GAME, rpcRejoinGame);
+  initializer.registerRpc(RPC_CANCEL_GAME, rpcCancelGame);
   initializer.registerMatch(MATCH_MODULE_NAME, persistentMatchHandler);
 
   logger.info("dots-and-boxes runtime initialized", {
     matchModule: MATCH_MODULE_NAME,
-    rpcs: [RPC_CREATE_GAME, RPC_LIST_GAMES, RPC_JOIN_GAME, RPC_REJOIN_GAME]
+    rpcs: [RPC_CREATE_GAME, RPC_LIST_GAMES, RPC_JOIN_GAME, RPC_REJOIN_GAME, RPC_CANCEL_GAME]
   });
 };
 

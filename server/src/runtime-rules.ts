@@ -271,7 +271,8 @@ function buildRuntimeGameResult(
     draw: winners.length !== 1,
     finalScores: copyScores(scores),
     moveCount: moveCount,
-    completedAt: completedAt
+    completedAt: completedAt,
+    completionReason: "board_filled"
   };
 }
 

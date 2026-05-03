@@ -40,7 +40,7 @@ match outcomes in Storage Engine objects.
 - Persist active game state after every accepted move so matches can resume
   after restart.
 - Store completed match history with winner or draw, final scores, move count,
-  and duration.
+  duration, and completion reason.
 - Keep contracts and persistence models extensible enough for future spectator
   mode and more than two players.
 - Document scaling, CDN placement, reconnect behavior, and trade-offs clearly
@@ -60,8 +60,8 @@ match outcomes in Storage Engine objects.
 
 ### In Scope
 
-- Browser lobby for player name entry, game creation, game discovery, and game
-  joining.
+- Browser lobby for player name entry, game creation, game discovery, rejoinable
+  seated games, and game joining.
 - Real-time gameplay for a default 5x5 dot grid, forming a 4x4 box grid.
 - Authoritative Nakama match runtime for legal move validation, scoring, bonus
   turns, current turn, and end-of-game resolution.
@@ -115,10 +115,13 @@ Responsibilities:
 - Manage anonymous or lightweight challenge-session login through Nakama.
 - Render lobby, join/create controls, board state, scores, current turn, and
   game result.
-- Store session and current game context locally for refresh/reconnect.
+- Store session context locally for refresh/reconnect and surface rejoinable
+  games from lobby lists.
 - Submit move intents only; never mutate authoritative game state locally.
 - Optimistically disable obvious invalid actions such as moves when it is not
   the local player's turn, while still relying on server rejection.
+- Keep lobby navigation as a soft realtime disconnect; use explicit `Cancel
+  room` and `Give up` actions for destructive lifecycle changes.
 
 ### Nakama Runtime
 
@@ -134,6 +137,7 @@ Responsibilities:
 - Broadcast accepted snapshots, rejections, connection changes, and final
   outcomes.
 - Rehydrate active game state from Storage Engine when needed after restart.
+- Persist explicit waiting-room cancellation and active-game forfeit outcomes.
 
 ### Rules Engine
 
@@ -166,7 +170,7 @@ A persisted active-game snapshot contains:
 
 - Game id.
 - Grid dimensions.
-- Game status: waiting, active, completed.
+- Game status: waiting, active, completed, or canceled.
 - Ordered player seats.
 - Current turn player id.
 - Drawn edges.
@@ -228,6 +232,11 @@ One object per durable game, keyed by durable `gameId`.
 - `startedAt`
 - `completedAt`
 
+Canceled games keep their durable game document for audit/debugging but are
+hidden from v1 lobby lists. Completed outcomes include
+`completionReason: "board_filled" | "forfeit"` and may include
+`forfeitedPlayerId`.
+
 The `currentMatchId` is replaceable. After Nakama restarts, the lobby/rejoin
 flow creates a fresh authoritative match for the same durable `gameId` and
 updates the game document.
@@ -249,6 +258,11 @@ updates the game document.
 - Edge row.
 - Edge column.
 - Client-known snapshot version.
+
+`forfeit_game`
+
+- Game id.
+- Player id.
 
 ### Server to Client
 
@@ -276,6 +290,7 @@ updates the game document.
 - Winner player id or draw.
 - Final scores.
 - Move count.
+- Completion reason and optional forfeited player id.
 
 ## Move Processing Flow
 
@@ -323,14 +338,18 @@ Move history remains available for audit, replay, and debugging.
 v1 uses a reconnect-first policy:
 
 - A disconnected player is marked disconnected but not removed from the game.
-- The active game remains available for that player to rejoin using the stored
-  browser session and game id.
+- Waiting and active games remain available for seated players in the lobby's
+  `myGames` list.
 - On reconnect, the server validates the session/player seat and sends the
   latest persisted snapshot.
+- Refreshing, closing the tab, or clicking `Lobby` is a soft disconnect and
+  never cancels or completes a durable game.
+- `Cancel room` is explicit and limited to waiting games.
+- `Give up` is explicit and completes an active game by forfeit.
 - No automatic timeout or forfeit is required in v1.
 
-Future timeout or forfeit behavior can be added as a lifecycle policy without
-changing the core rules engine.
+Future timeout behavior can be added as a lifecycle policy without changing the
+core rules engine.
 
 ## Consistency Guarantees
 

@@ -155,19 +155,41 @@ export function createDurableGame(
   return { gameId, playerSeat, snapshot };
 }
 
-export function listJoinableGames(nk: Nakama, limit: number): RuntimeGameStorageRecord[] {
+export function listLobbyGames(
+  nk: Nakama,
+  playerId: string | undefined,
+  limit: number
+): { openGames: RuntimeGameStorageRecord[]; myGames: RuntimeGameStorageRecord[] } {
   const records = listGameRecords(nk);
-  const joinable: RuntimeGameStorageRecord[] = [];
+  const openGames: RuntimeGameStorageRecord[] = [];
+  const myGames: RuntimeGameStorageRecord[] = [];
 
   for (let index = 0; index < records.length; index += 1) {
     const record = records[index];
-    if (record.value.status === "waiting" && record.value.playerSeats.length < MAX_V1_PLAYERS) {
-      joinable.push(record);
+    if (record.value.status === "completed" || record.value.status === "canceled") {
+      continue;
+    }
+
+    const seated = playerId ? Boolean(findSeat(record.value.playerSeats, playerId)) : false;
+    if (
+      record.value.status === "waiting" &&
+      record.value.playerSeats.length < MAX_V1_PLAYERS &&
+      !seated
+    ) {
+      openGames.push(record);
+    }
+
+    if (seated && (record.value.status === "waiting" || record.value.status === "active")) {
+      myGames.push(record);
     }
   }
 
-  joinable.sort((left, right) => right.value.updatedAt.localeCompare(left.value.updatedAt));
-  return joinable.slice(0, limit);
+  openGames.sort(sortByUpdatedAtDescending);
+  myGames.sort(sortByUpdatedAtDescending);
+  return {
+    openGames: openGames.slice(0, limit),
+    myGames: myGames.slice(0, limit)
+  };
 }
 
 export function joinDurableGame(
@@ -178,6 +200,10 @@ export function joinDurableGame(
   const record = readGameRecord(nk, gameId);
   if (!record) {
     return { ok: false, code: "game_not_found", message: "Game was not found." };
+  }
+
+  if (record.value.status === "completed" || record.value.status === "canceled") {
+    return { ok: false, code: "game_already_finished", message: "Game is already finished." };
   }
 
   const existingSeat = findSeat(record.value.playerSeats, player.id);
@@ -192,10 +218,6 @@ export function joinDurableGame(
       },
       snapshot: requireLatestSnapshot(nk, gameId)
     };
-  }
-
-  if (record.value.status === "completed") {
-    return { ok: false, code: "game_not_joinable", message: "Completed games do not accept new seats." };
   }
 
   if (record.value.status !== "waiting") {
@@ -242,6 +264,103 @@ export function joinDurableGame(
   return { ok: true, playerSeat, snapshot: record.value.snapshot };
 }
 
+export function cancelDurableGame(
+  nk: Nakama,
+  gameId: string,
+  playerId: string
+): { ok: true } | { ok: false; code: string; message: string } {
+  const record = readGameRecord(nk, gameId);
+  if (!record) {
+    return { ok: false, code: "game_not_found", message: "Game was not found." };
+  }
+
+  if (record.value.status === "completed" || record.value.status === "canceled") {
+    return { ok: false, code: "game_already_finished", message: "Game is already finished." };
+  }
+
+  if (!findSeat(record.value.playerSeats, playerId)) {
+    return { ok: false, code: "player_not_seated", message: "Player is not seated in this game." };
+  }
+
+  if (record.value.status !== "waiting") {
+    return { ok: false, code: "game_not_cancelable", message: "Only waiting games can be canceled." };
+  }
+
+  const now = new Date().toISOString();
+  record.value.status = "canceled";
+  record.value.updatedAt = now;
+  record.value.snapshot = {
+    ...cloneSnapshot(record.value.snapshot),
+    status: "canceled",
+    updatedAt: now,
+    version: record.value.snapshot.version + 1
+  };
+
+  writeGameRecord(nk, record);
+  touchRuntimePlayer(nk, playerId);
+  return { ok: true };
+}
+
+export function forfeitDurableGame(
+  nk: Nakama,
+  gameId: string,
+  forfeitedPlayerId: string
+): { ok: true; snapshot: RuntimeGameSnapshot; result: RuntimeGameResult } | { ok: false; code: string; message: string } {
+  const record = readGameRecord(nk, gameId);
+  if (!record) {
+    return { ok: false, code: "game_not_found", message: "Game was not found." };
+  }
+
+  if (record.value.status === "completed" || record.value.status === "canceled") {
+    return { ok: false, code: "game_already_finished", message: "Game is already finished." };
+  }
+
+  if (record.value.status !== "active") {
+    return { ok: false, code: "game_not_active", message: "Only active games can be forfeited." };
+  }
+
+  if (!findSeat(record.value.playerSeats, forfeitedPlayerId)) {
+    return { ok: false, code: "player_not_seated", message: "Player is not seated in this game." };
+  }
+
+  const winnerSeat = firstOtherSeat(record.value.playerSeats, forfeitedPlayerId);
+  if (!winnerSeat) {
+    return { ok: false, code: "invalid_game_state", message: "Forfeit requires an opponent." };
+  }
+
+  const now = new Date().toISOString();
+  const snapshot = cloneSnapshot(record.value.snapshot);
+  snapshot.status = "completed";
+  snapshot.currentTurnPlayerId = undefined;
+  snapshot.updatedAt = now;
+  snapshot.completedAt = now;
+  snapshot.version += 1;
+  snapshot.playerSeats = copyPlayerSeats(record.value.playerSeats);
+  snapshot.scores = copyScores(record.value.scores);
+
+  const result: RuntimeGameResult = {
+    winnerPlayerId: winnerSeat.playerId,
+    draw: false,
+    finalScores: copyScores(snapshot.scores),
+    moveCount: snapshot.moveCount,
+    completedAt: now,
+    completionReason: "forfeit",
+    forfeitedPlayerId
+  };
+
+  record.value.status = "completed";
+  record.value.snapshot = snapshot;
+  record.value.scores = copyScores(snapshot.scores);
+  record.value.playerSeats = copyPlayerSeats(snapshot.playerSeats);
+  record.value.outcome = copyGameResult(result);
+  record.value.updatedAt = now;
+  record.value.completedAt = now;
+  writeGameRecord(nk, record);
+  touchRuntimePlayer(nk, forfeitedPlayerId);
+
+  return { ok: true, snapshot, result };
+}
+
 export function rejoinDurableGame(
   nk: Nakama,
   gameId: string,
@@ -250,6 +369,10 @@ export function rejoinDurableGame(
   const record = readGameRecord(nk, gameId);
   if (!record) {
     return { ok: false, code: "game_not_found", message: "Game was not found." };
+  }
+
+  if (record.value.status === "completed" || record.value.status === "canceled") {
+    return { ok: false, code: "game_already_finished", message: "Game is already finished." };
   }
 
   const seat = findSeat(record.value.playerSeats, player.id);
@@ -433,6 +556,10 @@ function listGameRecords(nk: Nakama): RuntimeGameStorageRecord[] {
   return records;
 }
 
+function sortByUpdatedAtDescending(left: RuntimeGameStorageRecord, right: RuntimeGameStorageRecord): number {
+  return right.value.updatedAt.localeCompare(left.value.updatedAt);
+}
+
 function normalizeGameValue(value: RuntimeGameStorageValue): RuntimeGameStorageValue {
   return {
     gameId: value.gameId,
@@ -528,8 +655,20 @@ function copyGameResult(result: RuntimeGameResult): RuntimeGameResult {
     draw: result.draw,
     finalScores: copyScores(result.finalScores),
     moveCount: result.moveCount,
-    completedAt: result.completedAt
+    completedAt: result.completedAt,
+    completionReason: result.completionReason || "board_filled",
+    forfeitedPlayerId: result.forfeitedPlayerId
   };
+}
+
+function firstOtherSeat(seats: RuntimePlayerSeat[], playerId: string): RuntimePlayerSeat | null {
+  for (let index = 0; index < seats.length; index += 1) {
+    if (seats[index].playerId !== playerId) {
+      return { ...seats[index] };
+    }
+  }
+
+  return null;
 }
 
 function normalizeDisplayName(value: unknown, ctx: RuntimeContext): string {

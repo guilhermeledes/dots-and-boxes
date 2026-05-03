@@ -4,13 +4,16 @@ import type { GameSnapshot } from "./snapshot";
 
 export type NakamaMatchId = string;
 
-export type LobbyGameStatus = Extract<GameStatus, "waiting" | "active" | "completed">;
+export type LobbyGameStatus = GameStatus;
 
 export type LobbyErrorCode =
   | "game_not_found"
   | "game_not_joinable"
   | "game_full"
   | "player_not_seated"
+  | "game_not_cancelable"
+  | "game_not_active"
+  | "game_already_finished"
   | "invalid_request"
   | "internal_error";
 
@@ -56,6 +59,8 @@ export interface ListGamesRequest {
 
 export interface ListGamesResponse {
   ok: true;
+  openGames: LobbyGameSummary[];
+  myGames: LobbyGameSummary[];
   games: LobbyGameSummary[];
   nextCursor?: string;
 }
@@ -75,6 +80,19 @@ export interface JoinGameSuccessResponse {
 
 export type JoinGameResponse = JoinGameSuccessResponse | LobbyErrorResponse;
 
+export interface CancelGameRequest {
+  gameId: GameId;
+  playerId: PlayerId;
+}
+
+export interface CancelGameSuccessResponse {
+  ok: true;
+  gameId: GameId;
+  status: Extract<GameStatus, "canceled">;
+}
+
+export type CancelGameResponse = CancelGameSuccessResponse | LobbyErrorResponse;
+
 export interface RejoinGameRequest {
   gameId: GameId;
   playerId: PlayerId;
@@ -92,4 +110,3 @@ export interface RejoinGameSuccessResponse {
 }
 
 export type RejoinGameResponse = RejoinGameSuccessResponse | LobbyErrorResponse;
-

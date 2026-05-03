@@ -1,6 +1,7 @@
 import {
   getRuntimePlayerByNakamaUserId,
   getSeatForPlayer,
+  forfeitDurableGame,
   persistAcceptedMove,
   requireLatestSnapshot,
   updateSeatConnection
@@ -10,6 +11,7 @@ import { applyRuntimeMove } from "./runtime-rules";
 import {
   OPCODE_GAME_COMPLETED,
   OPCODE_GAME_SNAPSHOT,
+  OPCODE_FORFEIT_GAME,
   OPCODE_MOVE_REJECTED,
   OPCODE_PLAYER_PRESENCE,
   OPCODE_SUBMIT_MOVE
@@ -75,6 +77,11 @@ function matchJoinAttempt(
   const player = getRuntimePlayerByNakamaUserId(nk, presence.userId);
   if (!player) {
     return { state, accept: false, rejectMessage: "Player is not registered." };
+  }
+
+  const snapshot = requireLatestSnapshot(nk, state.gameId);
+  if (snapshot.status === "completed" || snapshot.status === "canceled") {
+    return { state, accept: false, rejectMessage: "Game is already finished." };
   }
 
   const seat = getSeatForPlayer(nk, state.gameId, player.id);
@@ -158,6 +165,9 @@ function matchLoop(
   for (let index = 0; index < messages.length; index += 1) {
     const message = messages[index];
     if (message.opCode !== OPCODE_SUBMIT_MOVE) {
+      if (message.opCode === OPCODE_FORFEIT_GAME) {
+        state = handleForfeitGameMessage(logger, nk, dispatcher, state, message);
+      }
       continue;
     }
 
@@ -165,6 +175,89 @@ function matchLoop(
   }
 
   return { state };
+}
+
+function handleForfeitGameMessage(
+  logger: Logger,
+  nk: Nakama,
+  dispatcher: nkruntime.MatchDispatcher,
+  state: PersistentMatchState,
+  message: nkruntime.MatchMessage
+): PersistentMatchState {
+  const parsed = parseForfeitGameMessage(message);
+  if (!parsed.ok) {
+    rejectMove(dispatcher, state.gameId, "", "invalid_message", parsed.reason, state.snapshot.version, [message.sender]);
+    return state;
+  }
+
+  if (parsed.gameId !== state.gameId) {
+    rejectMove(
+      dispatcher,
+      state.gameId,
+      parsed.playerId,
+      "invalid_message",
+      "Forfeit gameId does not match this match.",
+      state.snapshot.version,
+      [message.sender]
+    );
+    return state;
+  }
+
+  const senderPlayer = getRuntimePlayerByNakamaUserId(nk, message.sender.userId);
+  if (!senderPlayer || senderPlayer.id !== parsed.playerId) {
+    rejectMove(
+      dispatcher,
+      state.gameId,
+      parsed.playerId,
+      "player_not_seated",
+      "Forfeit sender does not match a seated player.",
+      state.snapshot.version,
+      [message.sender]
+    );
+    return state;
+  }
+
+  const forfeited = forfeitDurableGame(nk, state.gameId, parsed.playerId);
+  if (!forfeited.ok) {
+    rejectMove(
+      dispatcher,
+      state.gameId,
+      parsed.playerId,
+      forfeitErrorToRejectedCode(forfeited.code),
+      forfeited.message,
+      state.snapshot.version,
+      [message.sender]
+    );
+    return state;
+  }
+
+  state.snapshot = forfeited.snapshot;
+  sendServerMessage(
+    dispatcher,
+    OPCODE_GAME_SNAPSHOT,
+    {
+      type: "game_snapshot",
+      snapshot: forfeited.snapshot,
+      reason: "completed"
+    },
+    null
+  );
+  sendServerMessage(
+    dispatcher,
+    OPCODE_GAME_COMPLETED,
+    {
+      type: "game_completed",
+      gameId: state.gameId,
+      finalSnapshot: forfeited.snapshot,
+      result: forfeited.result,
+      finalScores: forfeited.result.finalScores,
+      moveCount: forfeited.result.moveCount
+    },
+    null
+  );
+  logger.info("player %s forfeited durable game %s", parsed.playerId, state.gameId);
+
+  return state;
 }
 
 function matchTerminate(
@@ -343,6 +436,37 @@ function parseSubmitMoveMessage(
       knownVersion
     }
   };
+}
+
+function parseForfeitGameMessage(
+  message: nkruntime.MatchMessage
+): { ok: true; gameId: string; playerId: string } | { ok: false; reason: string } {
+  const parsed = parseJsonObject(messageDataToString(message.data));
+  if (!parsed.ok) {
+    return { ok: false, reason: parsed.message };
+  }
+
+  const gameId = stringField(parsed.value, "gameId");
+  const playerId = stringField(parsed.value, "playerId");
+  if (!gameId || !playerId || parsed.value.type !== "forfeit_game") {
+    return { ok: false, reason: "Forfeit message is missing required fields." };
+  }
+
+  return { ok: true, gameId, playerId };
+}
+
+function forfeitErrorToRejectedCode(code: string): RuntimeMoveRejectedCode {
+  if (
+    code === "game_not_found" ||
+    code === "game_not_active" ||
+    code === "game_already_finished" ||
+    code === "player_not_seated" ||
+    code === "invalid_game_state"
+  ) {
+    return code;
+  }
+
+  return "internal_error";
 }
 
 function rejectMove(

@@ -219,7 +219,8 @@ function buildGameResult(scores: ScoreByPlayerId, moveCount: number, completedAt
     draw,
     finalScores: { ...scores },
     moveCount,
-    completedAt
+    completedAt,
+    completionReason: "board_filled"
   };
 }
 

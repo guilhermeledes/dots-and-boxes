@@ -1,7 +1,8 @@
 import {
+  cancelDurableGame,
   createDurableGame,
   getStoredMatchId,
-  listJoinableGames,
+  listLobbyGames,
   joinDurableGame,
   rejoinDurableGame,
   storeMatchId,
@@ -12,8 +13,7 @@ import {
   DEFAULT_DOT_ROWS,
   MAX_GRID_DOTS,
   MATCH_MODULE_NAME,
-  MIN_GRID_DOTS,
-  MAX_V1_PLAYERS
+  MIN_GRID_DOTS
 } from "./runtime-types";
 import type {
   RuntimeGameStorageRecord,
@@ -64,25 +64,61 @@ export function rpcListGames(ctx: RuntimeContext, logger: Logger, nk: Nakama, pa
       return rpcLobbyError("invalid_request", parsed.message);
     }
 
-    if (ctx.userId) {
-      upsertRuntimePlayer(ctx, nk, parsed.value.displayName);
-    }
+    const player = ctx.userId ? upsertRuntimePlayer(ctx, nk, parsed.value.displayName) : null;
 
     const limit = limitFromPayload(parsed.value.limit);
-    const rows = listJoinableGames(nk, limit);
-    const games: RuntimeJsonMap[] = [];
+    const rows = listLobbyGames(nk, player ? player.id : undefined, limit);
+    const openGames: RuntimeJsonMap[] = [];
+    const myGames: RuntimeJsonMap[] = [];
 
-    for (let index = 0; index < rows.length; index += 1) {
-      const record = rows[index];
+    for (let index = 0; index < rows.openGames.length; index += 1) {
+      const record = rows.openGames[index];
       const gameId = record.value.gameId;
       const matchId = findOrCreateMatch(nk, gameId);
-      games.push(gameSummaryFromRecord(record, matchId));
+      openGames.push(gameSummaryFromRecord(record, matchId));
     }
 
-    return rpcOk({ ok: true, games });
+    for (let index = 0; index < rows.myGames.length; index += 1) {
+      const record = rows.myGames[index];
+      const gameId = record.value.gameId;
+      const matchId = findOrCreateMatch(nk, gameId);
+      myGames.push(gameSummaryFromRecord(record, matchId));
+    }
+
+    return rpcOk({ ok: true, openGames, myGames, games: openGames });
   } catch (error) {
     logger.error("list_games failed: %s", errorToMessage(error));
     return rpcLobbyError("internal_error", "Unable to list games.");
+  }
+}
+
+export function rpcCancelGame(ctx: RuntimeContext, logger: Logger, nk: Nakama, payload: string): string {
+  try {
+    const parsed = parseJsonObject(payload);
+    if (!parsed.ok) {
+      return rpcLobbyError("invalid_request", parsed.message);
+    }
+
+    const gameId = stringField(parsed.value, "gameId");
+    if (!gameId) {
+      return rpcLobbyError("invalid_request", "gameId is required.");
+    }
+
+    const player = upsertRuntimePlayer(ctx, nk, parsed.value.displayName);
+    if (!requestPlayerMatches(parsed.value, player.id, ctx.userId)) {
+      return rpcLobbyError("invalid_request", "playerId does not match the authenticated player.", gameId);
+    }
+
+    const canceled = cancelDurableGame(nk, gameId, player.id);
+    if (!canceled.ok) {
+      return rpcLobbyError(canceled.code, canceled.message, gameId);
+    }
+
+    logger.info("player %s canceled waiting durable game %s", player.id, gameId);
+    return rpcOk({ ok: true, gameId, status: "canceled" });
+  } catch (error) {
+    logger.error("cancel_game failed: %s", errorToMessage(error));
+    return rpcLobbyError("internal_error", "Unable to cancel game.");
   }
 }
 

@@ -36,6 +36,7 @@ export interface AcceptedMove {
 export type MoveRejectedCode =
   | "game_not_found"
   | "game_not_active"
+  | "game_already_finished"
   | "player_not_seated"
   | "not_player_turn"
   | "invalid_game_state"

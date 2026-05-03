@@ -9,7 +9,9 @@ export const RPC_CREATE_GAME = "create_game";
 export const RPC_LIST_GAMES = "list_games";
 export const RPC_JOIN_GAME = "join_game";
 export const RPC_REJOIN_GAME = "rejoin_game";
+export const RPC_CANCEL_GAME = "cancel_game";
 
+export const OPCODE_FORFEIT_GAME = 3;
 export const OPCODE_SUBMIT_MOVE = 2;
 export const OPCODE_GAME_SNAPSHOT = 101;
 export const OPCODE_MOVE_REJECTED = 102;
@@ -21,12 +23,14 @@ export const PLAYER_COLLECTION = "dots_players";
 export const GAME_COLLECTION = "dots_games";
 
 export type RuntimeJsonMap = { [key: string]: unknown };
-export type RuntimeGameStatus = "waiting" | "active" | "completed";
+export type RuntimeGameStatus = "waiting" | "active" | "completed" | "canceled";
+export type RuntimeGameCompletionReason = "board_filled" | "forfeit";
 export type RuntimeEdgeOrientation = "horizontal" | "vertical";
 export type RuntimeConnectionStatus = "connected" | "disconnected";
 export type RuntimeMoveRejectedCode =
   | "game_not_found"
   | "game_not_active"
+  | "game_already_finished"
   | "player_not_seated"
   | "not_player_turn"
   | "invalid_game_state"
@@ -95,6 +99,8 @@ export interface RuntimeGameResult {
   finalScores: RuntimeScoreByPlayerId;
   moveCount: number;
   completedAt: string;
+  completionReason: RuntimeGameCompletionReason;
+  forfeitedPlayerId?: string;
 }
 
 export interface RuntimeScoreByPlayerId {

@@ -1,7 +1,7 @@
 # Roadmap
 
 **Current milestone:** Delivery complete
-**Status:** Milestones 1-6 implemented and verified; automated gates, SDK
+**Status:** Milestones 1-7 implemented and verified; automated gates, SDK
 realtime smoke, Storage Engine move/snapshot smoke, restart recovery smoke,
 client bootstrap, two-browser completion flow, and completed-outcome
 persistence pass
@@ -209,11 +209,42 @@ works for the challenge.
 
 ---
 
+## Milestone 7: Rejoinable game lifecycle
+
+**Goal:** Separate soft disconnect/navigation from explicit destructive game
+lifecycle actions.
+
+**Target:** Refreshing or clicking `Lobby` returns a player to lobby with
+rejoinable games visible, while cancel and forfeit are explicit actions.
+
+**Feature plan:**
+`.specs/features/rejoinable-game-lifecycle/spec.md` and
+`.specs/features/rejoinable-game-lifecycle/tasks.md`.
+
+### Features
+
+**Split lobby lists** - COMPLETE
+
+- `openGames` shows waiting games with available seats where the player is not
+  already seated.
+- `myGames` shows waiting or active games where the player has a durable seat.
+- Completed and canceled games are hidden from v1 lobby lists.
+
+**Explicit lifecycle actions** - COMPLETE
+
+- `Lobby` is soft navigation that disconnects realtime and refreshes lobby
+  lists without mutating durable game state.
+- `Cancel room` marks waiting rooms `canceled`.
+- `Give up` completes active games by forfeit, persists the outcome, and
+  broadcasts completion.
+
+---
+
 ## Future considerations
 
 - Spectator mode for live games.
 - Replay UI backed by the persisted move log.
-- Reconnect timeout and forfeit policy.
+- Automatic reconnect timeout policy.
 - Nakama cluster deployment notes for scaling beyond a single local instance.
 - Storage Search, read projections, or event streaming for analytics and match
   history queries.

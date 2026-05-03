@@ -297,7 +297,8 @@ describe("game completion", () => {
         draw: false,
         finalScores: { p1: 1, p2: 0 },
         moveCount: 1,
-        completedAt: NEXT
+        completedAt: NEXT,
+        completionReason: "board_filled"
       }
     });
     expect(result.status === "accepted" && result.snapshot.status).toBe("completed");
@@ -328,7 +329,8 @@ describe("game completion", () => {
       draw: true,
       finalScores: { p1: 1, p2: 1 },
       moveCount: 1,
-      completedAt: NEXT
+      completedAt: NEXT,
+      completionReason: "board_filled"
     });
   });
 });
